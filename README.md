@@ -49,17 +49,21 @@ Dave Rensin's [Elephant-Goldfish model](https://drensin.medium.com/elephants-gol
    uv tool install git+https://github.com/phiwer/software-factory
    ```
 
-   Then the plugin, with the skills, in Claude Code. To update later, see [Upgrading](docs/upgrading.md).
+   To update later, see [Upgrading](docs/upgrading.md). The design and close sessions run in Claude Code.
+
+2. **Set up the project**, in its folder. `factory init` asks for your test command and for the files that hold
+   tests, and never replaces a file that is there:
 
    ```
-   /plugin marketplace add phiwer/claude-workflow
-   /plugin install phiwer@phiwer
-   /reload-plugins
+   $ factory init
+   The command that runs the tests, empty for none: python3 -m unittest discover -s tests
+   The files that hold tests, as globs with a space between them, such as tests/**, empty for none: tests/**
+   Wrote .factory/guardrails.json, with the check: python3 -m unittest discover -s tests
+   Added .claude/workflow/ to .gitignore
    ```
 
-2. **Write `.factory/guardrails.json`.** A guardrail is a check that software runs, with a pass or fail
-   that is the same every time: a command such as your tests, or a rule about which files a build may
-   change. Start with one check, the project's test command, and `testPaths`, the files that hold tests:
+   `.factory/guardrails.json` now holds your first **guardrail**, a check that software runs, with a pass or fail
+   that is the same every time:
 
    ```json
    {
@@ -71,26 +75,13 @@ Dave Rensin's [Elephant-Goldfish model](https://drensin.medium.com/elephants-gol
 
    The factory runs the checks when you approve a spec, after each chunk of a build, and at its end; one that passed
    runs again only once a file it checks has changed. With `testPaths` it can also prove that a new test fails without
-   the new code. A project without a test command starts with `{"version": 1, "checks": []}`.
+   the new code.
 
-3. **Have git ignore** `.claude/workflow/`, where the skills keep their notes, and what your commands
-   write, such as `__pycache__/`. A check that leaves a file that git does not ignore is refused, because
-   the factory could not tell it from the build's own work.
+3. **Have git ignore what your commands write**, such as `__pycache__/`. A check that leaves a file that git does
+   not ignore is refused, because the factory could not tell it from the build's own work.
 
-   ```gitignore
-   .claude/workflow/
-   __pycache__/
-   ```
-
-4. **Commit both files.** The factory reads the guardrails from the last commit, not from your edits, and
-   it starts a ticket only in a clean tree.
-
-   ```bash
-   git add .factory/guardrails.json .gitignore
-   git commit -m "Set up the factory"
-   ```
-
-In an existing project, `/phiwer:wf-init` can propose the checks for you, and project agents too.
+4. **Commit** with the two commands that `factory init` prints. The factory reads the guardrails from the last
+   commit, not from your edits, and it starts a ticket only in a clean tree.
 
 ## Build a feature
 
@@ -228,7 +219,7 @@ branch name:
   "version": 1,
   "checks": [
     {"id": "branch-names", "rules": ["GIT-1"], "timeoutSec": 60,
-     "run": "git grep --untracked -nE '(refname|upstream|push|symref):short|symbolic-ref.*--short|--abbrev-ref' -- factory phiwer ':!*/tests/*'; [ $? -eq 1 ]"}
+     "run": "git grep --untracked -nE '(refname|upstream|push|symref):short|symbolic-ref.*--short|--abbrev-ref' -- factory ':!*/tests/*'; [ $? -eq 1 ]"}
   ]
 }
 ```
@@ -279,7 +270,7 @@ other is still read and judged by the LLM.
 **Problem:** your project has risks of its own that a generic design review misses. A critic lens is a
 checklist for one kind of risk, which a critic, an LLM, applies to the design. Write a file with one
 `## <name>` heading per lens, a "Use when:" line and a checklist, and name it in `lensFile` in
-`.claude/workflow/project-config.json`. Git ignores that file; create it by hand or with `/phiwer:wf-init`.
+`.claude/workflow/project-config.json`. Git ignores that file; create it by hand.
 The LLM enforces it.
 
 ```json
@@ -296,5 +287,5 @@ The LLM enforces it.
 | The keys of `.factory/config.json` | [Config keys](factory/README.md#config-keys) |
 | The spec format | [factory/spec-template.md](factory/spec-template.md) |
 | The keys of `.factory/guardrails.json` | [factory/references/guardrails.md](factory/references/guardrails.md#config-factoryguardrailsjson) |
-| The skills, and what surrounds them | [docs/reference.md](docs/reference.md): [tiers](docs/reference.md#tiers), [critic lenses](docs/reference.md#critic-lenses), [discovery](docs/reference.md#discovery), [Jira](docs/reference.md#jira), [`project-config.json`](docs/reference.md#project-config), [token usage](docs/reference.md#token-usage) |
+| The sessions, and what surrounds them | [docs/reference.md](docs/reference.md): [tiers](docs/reference.md#tiers), [critic lenses](docs/reference.md#critic-lenses), [discovery](docs/reference.md#discovery), [Jira](docs/reference.md#jira), [`project-config.json`](docs/reference.md#project-config), [token usage](docs/reference.md#token-usage) |
 | Upgrading | [docs/upgrading.md](docs/upgrading.md) |

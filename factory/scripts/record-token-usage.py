@@ -9,7 +9,7 @@ subagents it spawned (`<session>/subagents/agent-*.jsonl`), then:
                   given) and a tokenUsage entry into the workflow context JSON.
   --mode total  : reads the context's recorded per-phase usage and writes a
                   "## Token Usage (all phases)" grand-total table into the
-                  artifact. No skill uses it: it knows only the context file, which lacks
+                  artifact. Nothing in the factory uses it: it knows only the context file, which lacks
                   the factory's build rows. `factory close` sums the ledger instead.
                   The table surfaces non-cached output (generated) tokens per phase
                   alongside the gross total.

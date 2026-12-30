@@ -1,14 +1,14 @@
 # Roadmap
 
-Open tasks for the phiwer workflow plugin, added as we progress. Each task is designed with
-`/phiwer:wf-design <ID> <title>`. Earlier ideas that are not planned now are in the discovery
+Open tasks for the factory, added as we progress. Each task is designed with
+`factory design <ID> <title>`. Earlier ideas that are not planned now are in the discovery
 snapshot [docs/discovery/software-factory/2026-12-14-discovery.md](docs/discovery/software-factory/2026-12-14-discovery.md),
 section 10.
 
 ## Next: after the split
 
 Decided 2026-12-30: the factory is a repo of its own, and the plugin in claude-workflow goes back to 2.x without it.
-WF-64, removing the skills, comes first. The order below was decided before that.
+WF-64, removing the skills, came first and is done. The order below was decided before that.
 
 ## Order
 
@@ -49,7 +49,7 @@ WF-39, `/wf-design` only from `factory design`, was added 2026-12-26; its place 
 
 WF-42, who writes the tests, was added 2026-12-26. It waited for WF-32, which is done, and can be decided now.
 
-WF-44, `factory init`, was added 2026-12-28; its place is not decided.
+WF-44, `factory init`, was added 2026-12-28, and is done with WF-64.
 
 WF-45, designing a ticket that touches several repos, was added 2026-12-28. It is done. WF-46 and WF-47 were
 split from it the same day, and come after it; their places are not decided.
@@ -334,6 +334,8 @@ packs.
 WF-44. Suggested tier: large, or split: the format and the copy first, then one ticket per profile.
 
 ## WF-21 The factory in a repo of its own
+
+**Status:** done 2026-12-30, as a full copy with the history, see WF-64.
 
 **Goal:** the factory lives in its own repository, with its own name, issues, CI and releases, and the
 Claude Code plugin depends on it only through the `factory` command.
@@ -989,6 +991,8 @@ follows the new README. Suggested tier: medium.
 
 ## WF-39 `/wf-design` starts only from `factory design`
 
+**Status:** done 2026-12-30, with WF-64: the skill is gone.
+
 **Goal:** a design session has one way in, `factory design <ID>`. The skill is the prompt of that session, and no longer
 starts tickets, looks for their home or sends the developer to another session.
 
@@ -1143,6 +1147,8 @@ WF-31 on that test, limit the rounds, and leave minor findings and nits to the p
 **Depends on:** WF-31 (done). Related: WF-62, which needs the same repair after the chunks. Touches WF-22 (`gate`). Suggested tier: medium.
 
 ## WF-44 `factory init`: set up a project from the terminal
+
+**Status:** done 2026-12-30, with WF-64.
 
 **Goal:** one command in the terminal prepares a project for its first ticket.
 
@@ -1907,10 +1913,14 @@ Every phase is to start from a deterministic command, and vendor-neutral files a
 - `pyproject.toml` packs four scripts and `jira.md` from `phiwer/`, and `factory/common.py` finds them there in a checkout.
 - The install URL still names claude-workflow, in `factory/common.py`, `factory/README.md`, the README and the docs.
 
-**Done 2026-12-30, on the branch `wf-64`:** steps 1 to 3 below. `factory design` starts its session as the close does, on Opus.
+**Status:** done 2026-12-30, all five steps. `factory design` starts its session as the close does, on Opus.
 It no longer offers to create a Jira ticket, since the ID is needed before the session starts. The researcher, goldfish, critic
 and code reviewer are prompt files in `factory/references/`, which a fresh general-purpose subagent reads. So the design and
 the close need no plugin, and the 2.x plugin, whose agents have the same names, does not get in the way.
+
+**Decided 2026-12-30 with the user:** `/wf-discover` and `/wf-clear-context` are dropped, since the 2.x plugin keeps both.
+`factory init` replaces `/wf-init`. It asks for the test command and the test files, guesses nothing and commits nothing. What
+`/wf-init` did besides is by hand now: project agents, a lens file, the roadmap file and the Jira block.
 
 **Known limit:** the plugin's agents could not edit files, since they had no tool for it. Now their prompts say so, which is an
 instruction and not a barrier. Running them as factory workers would bring the barrier back.
@@ -1918,7 +1928,7 @@ instruction and not a barrier. Running them as factory workers would bring the b
 **Comes from claude-workflow:** WF-53, which was being built there when the repos were split. Merge its branch here after its
 close; a cherry-pick changes the commits by which `factory close` finds the build. The release number of WF-64 follows it.
 
-**Proposed, not decided, from step 4 on:**
+**The steps:**
 1. Move `phiwer/scripts` and `phiwer/references` into `factory/`, and give the install its new URL.
 2. The prompt of `/wf-design`, with its references, becomes `factory/prompts/designer.md`, started as the close is. The steps
    that find the ticket's home leave it (WF-39).
@@ -1928,7 +1938,6 @@ close; a cherry-pick changes the commits by which `factory close` finds the buil
 
 **To settle:**
 - Whether goldfish and critic later run as factory workers instead of inside the session. As workers, software can require that they ran.
-- Whether `/wf-discover` and `/wf-init` are ported before the deletion, or dropped until they are missed.
 - How a small ticket starts, which has no spec (also open in WF-39).
 
 **Depends on:** nothing. Covers WF-39 and WF-21, and overlaps WF-44 and WF-22. Suggested tier: large, or one ticket per step.

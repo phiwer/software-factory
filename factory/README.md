@@ -19,6 +19,7 @@ Tested on Linux, macOS and Windows without an LLM, in CI: a branch on Linux only
 A build with an LLM has only been run on Linux.
 
 ```bash
+factory init                            # set up a project: its test command and .gitignore; commits nothing
 factory start DEMO-1                    # switch this checkout to the ticket's branch; prints its folder
 factory start --worktree DEMO-1         # or give the ticket a worktree of its own
 factory design DEMO-1 [description]     # start the ticket, and the design session in its home
@@ -50,6 +51,8 @@ and the `results.json` of an eval.
 `status` exits with 0 whatever it has to tell, also when the spec is not approved or its last build failed.
 It exits with 2 when it cannot tell: there is no such spec, or the spec or a build report cannot be read.
 `check` and `approve` exit with 2 when they find a problem, and `approve` with 1 when you say no.
+`init` exits with 0, also when there is nothing to do, and with 2 outside a git repo, in a workspace, or when
+nobody answers.
 `start` exits with 0 and prints only the folder on standard output, or with 2 when it refuses.
 `view` exits with 0 when it opened the spec, or when there is no desktop and nothing was opened, and with 2
 when the viewer fails or cannot be started, or there is no such spec here, or only another branch has it or a
@@ -116,7 +119,7 @@ on to another ticket, is normal: `status` then says which branch has it, and `Go
 DEMO-1` when that command would get there. With the first ticket's work committed, `factory start DEMO-2`
 switches the checkout to the second one, and `factory start DEMO-1` switches it back.
 
-The skills' context file lives in the home too, under `.claude/workflow/`; only `project-config.json` is
+The sessions' context file lives in the home too, under `.claude/workflow/`; only `project-config.json` is
 read from the main checkout, which a worktree lacks.
 
 ## A ticket in several repos
@@ -905,7 +908,7 @@ and [`prompts/reviewer.md`](prompts/reviewer.md). The specs of the cases need no
 `progress.py` reads the finished chunks from the commits, `status.py` says where a spec stands and how to go
 on, and `close.py` checks and completes the close record. `design.py` writes the prompt of the interactive
 design session and starts it in the ticket's home, `close_session.py` runs the close around its session and commits the record,
-and `session.py` writes the prompt file of such a session and runs it there, sharing the terminal. `workspace.py` handles a
+`init.py` writes a project's first files, and `session.py` writes the prompt file of such a session and runs it there, sharing the terminal. `workspace.py` handles a
 workspace: the list of repos, `repo add`, `design` and `status` for several repos, and the choice of the repo for the
 other commands. `viewer.py` opens a spec for
 `view` and `approve`, with `FACTORY_VIEWER` or the system's program. `commands.py` prints the commands that
