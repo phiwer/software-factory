@@ -5,6 +5,11 @@ Open tasks for the phiwer workflow plugin, added as we progress. Each task is de
 snapshot [docs/discovery/software-factory/2026-12-14-discovery.md](docs/discovery/software-factory/2026-12-14-discovery.md),
 section 10.
 
+## Next: after the split
+
+Decided 2026-12-30: the factory is a repo of its own, and the plugin in claude-workflow goes back to 2.x without it.
+WF-64, removing the skills, comes first. The order below was decided before that.
+
 ## Order
 
 Decided 2026-12-25, after a review of the factory against a general guide to software factories:
@@ -1884,3 +1889,35 @@ for metrics and the like.
 
 **Depends on:** WF-33. Related: WF-59 for the architecture, WF-58, whose diagrams a ticket's page can show, WF-41, which opens a
 spec in a viewer, and WF-37 for the cost of other models. Suggested tier: medium, for the overview and one ticket.
+
+## WF-64 No skills: the factory carries its own prompts
+
+**Goal:** this repo has no skills and no Claude Code plugin. Every phase starts from a `factory` command, and the prompt of
+an interactive session is a file of the factory.
+
+**Why:** the user, 2026-12-30, when the factory was split from claude-workflow: remove the skills from the factory completely.
+Every phase is to start from a deterministic command, and vendor-neutral files are preferred to Claude-specific ones.
+
+**Found 2026-12-30, what stands in the way:**
+- `factory/defaults/config.json` starts the design session with `/phiwer:wf-design`, so deleting the skill first breaks
+  `factory design`. The close session already works without a skill: `factory/close_session.py` writes
+  `factory/prompts/closer.md` into a prompt file.
+- The design prompt dispatches `phiwer:researcher`, `phiwer:goldfish` and `phiwer:critic`, and `closer.md` dispatches
+  `phiwer:code-reviewer`. These agents come from the plugin.
+- `pyproject.toml` packs four scripts and `jira.md` from `phiwer/`, and `factory/common.py` finds them there in a checkout.
+- The install URL still names claude-workflow, in `factory/common.py`, `factory/README.md`, the README and the docs.
+
+**Proposed, not decided:**
+1. Move `phiwer/scripts` and `phiwer/references` into `factory/`, and give the install its new URL.
+2. The prompt of `/wf-design`, with its references, becomes `factory/prompts/designer.md`, started as the close is. The steps
+   that find the ticket's home leave it (WF-39).
+3. The agents become prompt files. The session gives a fresh subagent the path of one, or the factory runs it as a worker.
+4. `/wf-init` is replaced by `factory init` (WF-44), and `/wf-discover` by `factory discover` (WF-22), or they are dropped.
+5. Delete `phiwer/` and `.claude-plugin/`, and what the docs and tests say about them.
+
+**To settle:**
+- Whether goldfish and critic run inside the session or as factory workers. As workers, software can require that they ran.
+- Whether `/wf-discover` and `/wf-init` are ported before the deletion, or dropped until they are missed.
+- How a small ticket starts, which has no spec (also open in WF-39).
+
+**Depends on:** nothing. Covers WF-39 and WF-21, and overlaps WF-44 and WF-22. Suggested tier: large, or one ticket per step.
