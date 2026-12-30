@@ -131,7 +131,7 @@ a spec after you have approved it, and the close skill writes a close record bes
    built, or has started to build, and that is not closed yet. The close skill of 3.0.0 refuses them. A
    design doc that is not built yet is written again: after the upgrade, `/wf-design <TICKET>` reads the
    old doc as input for a new spec. Docs that are closed already stay as they are.
-2. **Install the factory**, or upgrade it: `uv tool install git+https://github.com/phiwer/claude-workflow`,
+2. **Install the factory**, or upgrade it: `uv tool install git+https://github.com/phiwer/software-factory`,
    or `uv tool upgrade phiwer-factory`. `factory --version` has to show 0.5.0 or later.
 3. **Update the plugin**, as under [Updating](#updating).
 4. **In each project, run `/phiwer:wf-init`** and choose "Upgrade agents to current template". Besides

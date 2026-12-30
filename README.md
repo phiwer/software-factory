@@ -1,4 +1,4 @@
-# claude-workflow
+# software-factory
 
 A way to build software with Claude Code, where you decide, an LLM designs and writes the code, and plain
 software checks every step.
@@ -46,7 +46,7 @@ Dave Rensin's [Elephant-Goldfish model](https://drensin.medium.com/elephants-gol
    `uv tool update-shell` if uv warns about the `PATH`). It needs git, and Python 3.10 or newer.
 
    ```bash
-   uv tool install git+https://github.com/phiwer/claude-workflow
+   uv tool install git+https://github.com/phiwer/software-factory
    ```
 
    Then the plugin, with the skills, in Claude Code. To update later, see [Upgrading](docs/upgrading.md).
@@ -295,6 +295,6 @@ The LLM enforces it.
 | Models and cost limits | [Workers](factory/README.md#3-workers) |
 | The keys of `.factory/config.json` | [Config keys](factory/README.md#config-keys) |
 | The spec format | [factory/spec-template.md](factory/spec-template.md) |
-| The keys of `.factory/guardrails.json` | [phiwer/references/guardrails.md](phiwer/references/guardrails.md#config-factoryguardrailsjson) |
+| The keys of `.factory/guardrails.json` | [factory/references/guardrails.md](factory/references/guardrails.md#config-factoryguardrailsjson) |
 | The skills, and what surrounds them | [docs/reference.md](docs/reference.md): [tiers](docs/reference.md#tiers), [critic lenses](docs/reference.md#critic-lenses), [discovery](docs/reference.md#discovery), [Jira](docs/reference.md#jira), [`project-config.json`](docs/reference.md#project-config), [token usage](docs/reference.md#token-usage) |
 | Upgrading | [docs/upgrading.md](docs/upgrading.md) |

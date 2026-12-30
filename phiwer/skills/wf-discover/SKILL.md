@@ -250,7 +250,7 @@ Without a roadmap, the tasks stay in the doc only. Set the doc's `status: conclu
    file's `tokenUsage` object already has a key starting with `wf-discover` (the next number
    after the existing ones):
    ```bash
-   TU="{SKILL_DIR}/../../scripts/record-token-usage.py"  # {SKILL_DIR} = the "Base directory for this skill" shown when this skill loaded
+   TU="{SKILL_DIR}/../../../factory/scripts/record-token-usage.py"  # {SKILL_DIR} = the "Base directory for this skill" shown when this skill loaded
    if [ -f "$TU" ]; then
      python3 "$TU" --phase {phase-key} --context "{GIT_MAIN_ROOT}/.claude/workflow/discovery-{slug}.context.json" --ledger-dir "{specDir}/token-ledger" --ticket "discovery-{slug}"
    else

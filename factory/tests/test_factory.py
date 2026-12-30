@@ -634,13 +634,12 @@ class EvalTest(RepoCase):
 
 
 class IdentityTest(unittest.TestCase):
-    """identity() and what it names. A real install has a `scripts` folder beside the code."""
+    """identity() and what it names. A checkout has pyproject.toml beside the code's folder, an install has not."""
 
     def install_layout(self):
         folder = tempfile.mkdtemp(prefix="factory-here-")
         self.addCleanup(shutil.rmtree, folder, True)
-        os.mkdir(os.path.join(folder, "scripts"))
-        patch = mock.patch.object(common, "HERE", folder)
+        patch = mock.patch.object(common, "HERE", os.path.join(folder, "factory"))
         patch.start()
         self.addCleanup(patch.stop)
         return folder
@@ -727,7 +726,7 @@ class OwnRepoTest(RepoCase):
         with mock.patch.object(common, "HERE", os.path.join(self.root, "code")):
             self.assertEqual(self.build(done(a="1")), 2)
         self.assertIn("inside the repo it would build", self.output)
-        self.assertIn("uv tool install git+https://github.com/phiwer/claude-workflow", self.output)
+        self.assertIn("uv tool install git+https://github.com/phiwer/software-factory", self.output)
         self.assertEqual((git(self.root, "branch", "--list").stdout, self.status()), before)
         self.assertFalse(os.path.exists(os.path.join(self.root, ".factory", "runs", "DEMO-1")))     # approve makes .factory/runs
 

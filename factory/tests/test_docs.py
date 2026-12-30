@@ -24,7 +24,7 @@ from factory import cli, workflow, workspace  # noqa: E402
 from factory.common import FactoryError, guardrails  # noqa: E402
 
 DOCS = ["README.md", "docs/reference.md", "docs/upgrading.md", "factory/README.md",
-        "phiwer/references/guardrails.md"]
+        "factory/references/guardrails.md"]
 UPGRADING = "docs/upgrading.md"
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([^`\s]*)")
@@ -368,8 +368,8 @@ class ValidTest(unittest.TestCase):
         self.assertEqual(sorted(set(schema_keys()) - set(shown)), [])
 
     def test_guardrails_reference_lists_every_config_key(self):
-        shown = first_column(self.doc("phiwer/references/guardrails.md"), "Config")
-        self.assertIsNotNone(shown, "phiwer/references/guardrails.md has no heading that starts with Config")
+        shown = first_column(self.doc("factory/references/guardrails.md"), "Config")
+        self.assertIsNotNone(shown, "factory/references/guardrails.md has no heading that starts with Config")
         self.assertEqual(sorted(set(guardrails_keys()) - set(shown)), [])
 
     def test_helpers_report_each_kind_of_error(self):

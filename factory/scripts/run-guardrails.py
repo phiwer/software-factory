@@ -15,7 +15,7 @@ Exit codes: 0 pass, 1 at least one guardrail failed, 2 no verdict (bad config or
 error, a check that could not start or that changed the tree, interrupted).
 
 It never edits, reverts, stages or commits anything. Stdlib only. The config and the modes are
-described in `phiwer/references/guardrails.md`.
+described in `factory/references/guardrails.md`.
 """
 import argparse
 import hashlib

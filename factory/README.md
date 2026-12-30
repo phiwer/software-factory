@@ -6,7 +6,7 @@ vendor's.
 
 | To do | Command |
 |---|---|
-| Install | `uv tool install git+https://github.com/phiwer/claude-workflow` |
+| Install | `uv tool install git+https://github.com/phiwer/software-factory` |
 | Put uv's tools on the `PATH`, once, if uv warns about it | `uv tool update-shell` |
 | Update | `uv tool upgrade phiwer-factory` |
 | Remove | `uv tool uninstall phiwer-factory` |
@@ -544,7 +544,7 @@ check and neither read nor write the file, and the proof of new checks always ru
 
 When to give a check `paths`, and the rule that a check with `paths` neither needs files that another check
 makes nor makes files that another check needs, is in
-[the guardrails reference](../phiwer/references/guardrails.md#in-a-build).
+[the guardrails reference](references/guardrails.md#in-a-build).
 
 ### After a stopped build
 
@@ -737,7 +737,7 @@ A step may have a `title`, which a build prints in place of its `id`; the defaul
 one, such as `Checking the starting point` for `preflight`. On a `forEach` group it has no effect.
 
 Paths are relative to the workflow file. The checks themselves are in `.factory/guardrails.json`,
-see [the guardrails reference](../phiwer/references/guardrails.md); a build needs that file committed.
+see [the guardrails reference](references/guardrails.md); a build needs that file committed.
 
 ### 3. Workers
 

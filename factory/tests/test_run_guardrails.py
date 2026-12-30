@@ -1,6 +1,6 @@
 """Tests for run-guardrails.py.
 
-Run with: python3 -m unittest discover -s phiwer/scripts/tests
+Run with: python3 -m unittest discover -s factory/tests
 
 End-to-end cases run the script as a subprocess in a temporary git repository. The path helpers
 are tested directly; the script's file name has a hyphen, so it is loaded with importlib instead
@@ -17,7 +17,7 @@ import tempfile
 import time
 import unittest
 
-SCRIPT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "run-guardrails.py"))
+SCRIPT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "scripts", "run-guardrails.py"))
 _spec = importlib.util.spec_from_file_location("run_guardrails", SCRIPT)
 rg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rg)

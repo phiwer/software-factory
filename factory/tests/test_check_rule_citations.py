@@ -1,6 +1,6 @@
 """Tests for check-rule-citations.py.
 
-Run with: python3 -m unittest discover -s phiwer/scripts/tests
+Run with: python3 -m unittest discover -s factory/tests
 
 Cases run the script as a subprocess in a temporary directory with one tagged rule.
 """
@@ -11,7 +11,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "check-rule-citations.py"))
+SCRIPT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "scripts", "check-rule-citations.py"))
 CLOSE_RECORD = "---\ntype: Close Record\nclose_format: 1\nid: {id}\nversion: 1\n---\n\n# Close\n\n{text}\n"
 
 

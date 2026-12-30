@@ -91,7 +91,7 @@ confirms it and before Step 2b, or at once when Step 1 finds a spec without a cl
 
 1. Run `factory --version`. It prints `factory <x.y.z> (<commit>), spec format <n>`, and more.
    - Command missing: print the install lines and stop:
-     `uv tool install git+https://github.com/phiwer/claude-workflow`, and `uv tool update-shell` if
+     `uv tool install git+https://github.com/phiwer/software-factory`, and `uv tool update-shell` if
      uv warns about the `PATH`.
    - Version below 0.14.0: print `uv tool upgrade phiwer-factory` and stop.
    - A spec format other than 1: say that this skill was written for format 1, and go on with what

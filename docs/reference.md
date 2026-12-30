@@ -2,7 +2,7 @@
 
 The skills of the plugin and what surrounds them. The factory has its own reference in
 [factory/README.md](../factory/README.md), and the guardrails in
-[phiwer/references/guardrails.md](../phiwer/references/guardrails.md). Upgrading is in
+[factory/references/guardrails.md](../factory/references/guardrails.md). Upgrading is in
 [upgrading.md](upgrading.md).
 
 - [The skills](#the-skills)
@@ -61,7 +61,7 @@ Run once per project to detect the tech stack, create project-specific domain ag
 This creates `.claude/agents/` (e.g. `qa-engineer.md`, `backend-dev.md`) and `.claude/context/` (excerpts
 per agent of the rule files: `AGENTS.md`, or `CLAUDE.md` where there is no `AGENTS.md`, and `.claude/rules/`).
 The close session of `factory close` refreshes the excerpts when it updates the project's rules. It also offers to write `.factory/guardrails.json`, see
-[the guardrails reference](../phiwer/references/guardrails.md).
+[the guardrails reference](../factory/references/guardrails.md).
 
 ### Upgrading after a plugin update
 
@@ -253,7 +253,7 @@ Optional. `/wf-init` asks "Use Jira?" and, on yes, finds the Jira MCP server you
 asks for the site URL, project key and issue type, maps each operation to one of the server's
 tools and verifies the project with a read-only lookup. Nothing is enabled until that check
 passes. The result is a `jira` block in `project-config.json`, described in
-[phiwer/references/jira.md](../phiwer/references/jira.md#config-schema).
+[factory/references/jira.md](../factory/references/jira.md#config-schema).
 
 `statuses` maps the two workflow states to your Jira status names (for example
 `"inReview": "Code Review"`); on a mismatch the skill asks once and remembers the answer. `/wf-init` also
@@ -276,7 +276,7 @@ implementation, since no `factory close` runs for them.
 Only the orchestrating session calls Jira; subagents never do. The failure policy is stop and
 ask: when a call fails, the skill shows the error and asks whether to retry, skip that update
 (it is listed by the close session) or stop using Jira for the ticket. Comments already posted are recorded in the ticket's context file, so a resumed
-session does not repost them. The shared rules live in `phiwer/references/jira.md`.
+session does not repost them. The shared rules live in `factory/references/jira.md`.
 
 ## Token usage
 
