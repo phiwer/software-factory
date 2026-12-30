@@ -1,11 +1,11 @@
 # After a stopped build
 
-Read this only when Step 1 of the skill sends you here. `factory status {TICKET}` has said where the
+Read this only when Step 1 of the design prompt sends you here. `factory status {TICKET}` has said where the
 ticket stands; facts about versions, commits and branches come from there, never from your own reading of
 git. Your part is to explain them, to recommend a way on, and to write the new version if the plan is
 wrong. There are three ways on: run it again, fix the code, correct the plan.
 
-Everything here is for `ROOT`, the ticket's home (Step 0 of the skill), also the git commands that `status`
+Everything here is for `ROOT`, the ticket's home, also the git commands that `status`
 prints. When `status` was run in another folder, its ways on start with `The files are in <path>.`, that path is
 `ROOT`, and each git command has `-C <path>`: run it as it is printed, from any folder. Run in `ROOT`, `status`
 prints them without `-C`.
@@ -49,7 +49,7 @@ them; the user makes the fix, or a builder does when the build runs again, since
 first.
 
 Do not build, do not fix the code, and **write nothing**: no token rows, no context file, no spec change, no
-commit. The build works out from the tree that it goes on with the open chunk, so the tree has to stay as it is. Steps 2 to 8 of the skill do not run.
+commit. The build works out from the tree that it goes on with the open chunk, so the tree has to stay as it is. Steps 2 to 8 of the design prompt do not run.
 
 ## 4. Correct the plan
 
@@ -63,7 +63,7 @@ The tier is the one in the context file. Without a context file, ask the user fo
    - It asks for a new ticket ID: say so, and stop.
    - It names a worktree that has the branch, or a branch to rename first: say so, and stop.
    - It ends with `run factory status {TICKET} there`: the branch existed already. Run that, and go by Step 1 of
-     the skill again.
+     the design prompt again.
 3. **Commits that stay behind.** If any are listed, ask which ones the new version needs. Cherry-pick those that
    are not there yet, oldest first; for a merge, merge the same branch again with `git merge`. If git reports a
    conflict, abort it (`git cherry-pick --abort`, `git merge --abort`), show it and ask.
@@ -76,11 +76,11 @@ The tier is the one in the context file. Without a context file, ask the user fo
    - Add to the Decisions log what the build found, the commits that stayed behind and the stash
      (`{TICKET} v<n>, unfinished`), as far as there are any. Keep the earlier lines.
    - Set `docPath` in the context file `{ROOT}/.claude/workflow/{TICKET}-context.json`. If there is no context
-     file, create it as in Step 3 of the skill.
+     file, create it as in Step 3 of the design prompt.
    - The tier stays, unless the user wants another.
 5. **Go through the gates that the change touches.** Untick all of them.
    - Gates 1 to 4 are ticked again when the user confirms that they still hold. What the build disproved is redone:
      the wrong assumption is replaced, and the choice that failed goes to Decisions and Alternatives.
    - Gates 5 and 6 are always redone, with a new goldfish.
    - The chunks all stay, also those that were built before, since the new version starts without them.
-6. **Go on with Steps 5 to 8 of the skill.** The stash stays; `factory close` names it at the end.
+6. **Go on with Steps 5 to 8 of the design prompt.** The stash stays; `factory close` names it at the end.

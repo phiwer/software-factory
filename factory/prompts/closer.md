@@ -138,7 +138,7 @@ Write the Retrospective section, at most about 15 lines, each point with its cau
   attempt, runs that were parked or failed.
 - **Review findings** that mattered, and at which stage they could have been caught.
 - **Earlier versions**, if there are any: what the plan of each got wrong, and at which gate of
-  `/wf-design` it could have been caught. Read the last build report of each
+  the design it could have been caught. Read the last build report of each
   (`{Report directory}/{ticket-lower}-v<n>-*.md`, the last by name), and the line
   `Changed from version <n>:` in the spec that followed it. The factory lists their runs and cost itself.
 - **What went well, what to change** in the process.

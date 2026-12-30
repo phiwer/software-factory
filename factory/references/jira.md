@@ -1,10 +1,10 @@
 # Jira integration reference
 
-Shared by `/wf-init`, `/wf-design` and the close session that `factory close` starts. They read
+Shared by `/wf-init`, the design session of `factory design` and the close session of `factory close`. They read
 this file only when
 `jira.enabled` is true in `.claude/workflow/project-config.json` and the ticket's context `jira`
-object has neither `noIssue` nor `disabled` set. Absent `jira` or `enabled: false` means the skill
-behaves exactly as it did without Jira. Every Jira branch in a skill starts with that check.
+object has neither `noIssue` nor `disabled` set. Absent `jira` or `enabled: false` means the session
+behaves exactly as it did without Jira. Every Jira branch starts with that check.
 
 Only the orchestrating session (design, close) calls Jira, posting comments from the verdicts
 subagents report. Subagents (goldfish, critic, reviewer) never call Jira. Neither does the factory:
@@ -53,14 +53,14 @@ of truth for the design; this is only bookkeeping.
   the target status: do nothing).
 - `skipped`: updates the user chose to skip after a failure. The close session lists them; never cleared.
 - `disabled`: the user chose "stop using Jira for this ticket"; later phases skip Jira.
-- `noIssue`: the ticket has no Jira issue (user declined creation and gave a non-Jira ID); later
+- `noIssue`: the ticket has no Jira issue (the lookup found none, and the user went on without); later
   phases skip Jira.
 - `statuses`: per-ticket status-name overrides saved on a mismatch. Read before
   `project-config.json`. Also written to the config's `jira.statuses` when the write is allowed
   (outside a worktree).
 - Writes follow the existing context-file rule: the main-root file first; from inside a worktree
   the worktree's own copy, and readers check both.
-- Until `/wf-design` Step 3 writes the context file, Jira state is held in memory. Small tier
+- Until Step 3 of the design prompt writes the context file, Jira state is held in memory. Small tier
   writes no context file, so its Jira state is session-only.
 - Resume: trust `jira.commented`; do not compare against the issue's actual comments.
 
@@ -129,7 +129,7 @@ silently continue.
 | `design-round-<n>` | design | one line: what the review found that changed the design; `n` is a global counter across goldfish and critic rounds; posted only when the round changed the design, not for wording fixes or clean rounds |
 | `approved` | design | that the design was agreed in the session, with `factory approve` and the build to follow; one line on the approach, the chunk titles as a short list, the spec's path |
 | `approved-v<n>` | design | the same moment for version `n` of the spec, from version 2 on, since `approved` was posted for version 1: what the build found and what changed, in two or three lines, and the path of the new version |
-| `description-updated-start` | design | one line: what changed in the title or description at ticket setup (`/wf-design` Step 2b) |
+| `description-updated-start` | design | one line: what changed in the title or description at ticket setup (Step 2b of the design prompt) |
 | `description-updated-approved` | design | one line: what changed in the title or description just before `approved` |
 | `build-reported` | close | `Build:` label. Who approved the spec and when (from the approval file); the build's result, the number of chunks and attempts, and the review (from the build report), in two or three lines |
 | `closed` | close | what was delivered, whether every criterion holds, and any notable deviation, in two or three lines; plus the `jira.skipped` list, one line each |
@@ -139,7 +139,7 @@ silently continue.
 ## Refreshing an existing ticket
 
 Uses `updateIssue`. When the ticket already exists and the session knows more than the ticket
-says (scope clarified, design decided, wrong or vague title), the skill proposes a better title
+says (scope clarified, design decided, wrong or vague title), the session proposes a better title
 and/or description.
 
 - Show the current and proposed text side by side; update only after the user confirms.

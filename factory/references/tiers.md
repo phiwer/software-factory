@@ -40,7 +40,7 @@ before approval where one is available.
 
 ## Round caps
 
-The caps exist because uncapped review loops were the largest avoidable cost in this plugin's
+The caps exist because uncapped review loops were the largest avoidable cost in this workflow's
 history. When a cap is hit and the doc still isn't clean, stop looping and hand the residual
 guesses or findings to the user: they decide whether to accept them as known risks, fix them
 by hand, or split the work. A doc that can't converge in the cap is usually two designs.

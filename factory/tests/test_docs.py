@@ -390,7 +390,7 @@ class ValidTest(unittest.TestCase):
         self.assertEqual(len(unknown_commands("```\nfactory check --run X-1\n```\n")), 1)
         self.assertEqual(unknown_commands(
             "`factory status X-1`, `factory\nbuild X-1`, `factory --version`, `factory`, `factory/README.md`,\n"
-            "`cd \"$(factory start DEMO-1)\"`, `factory <command> --help`, /phiwer:wf-design\n"
+            "`cd \"$(factory start DEMO-1)\"`, `factory <command> --help`, /phiwer:wf-init\n"
             "```\nfactory check --run-checks X-1   # --fast is a comment\n"
             "factory eval review --trials 5 \\\n    --baseline x.json\n```\n"), [])
         guard = '```json\n{"version": 1, "checks": [], "%s": ["tests/**"]}\n```\n'

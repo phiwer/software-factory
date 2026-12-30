@@ -12,7 +12,7 @@ from .common import FactoryError, guardrails, read_text
 SPEC_FORMAT = "1"
 CLOSE_FORMAT = 1     # of the close record, see close.py
 OLD_FORMAT = (f"this spec has the old format; the factory builds spec_format {SPEC_FORMAT} only. "
-              "Write the spec again with /wf-design from plugin 3.0.0 or later.")
+              "Write the spec again with factory design.")
 SPEC_ID = re.compile(r"[A-Z][A-Z0-9]*-[0-9]+")
 VERSION = re.compile(r"[1-9][0-9]*")
 FILE_NAME = re.compile(r"([a-z][a-z0-9]*-[0-9]+)-(.+)\.v([1-9][0-9]*)\.md")

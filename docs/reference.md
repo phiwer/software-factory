@@ -6,6 +6,7 @@ The skills of the plugin and what surrounds them. The factory has its own refere
 [upgrading.md](upgrading.md).
 
 - [The skills](#the-skills)
+- [The design session](#the-design-session)
 - [Setting up a project](#setting-up-a-project)
 - [What to commit](#what-to-commit)
 - [Tiers](#tiers)
@@ -19,26 +20,35 @@ The skills of the plugin and what surrounds them. The factory has its own refere
 
 ## The skills
 
-Skills are namespaced as `/phiwer:wf-init`, `/phiwer:wf-design`, etc. A skill names a model in its
+Skills are namespaced as `/phiwer:wf-init`, `/phiwer:wf-discover`, etc. The design has no skill: `factory design`
+starts its session, see [The design session](#the-design-session). A skill names a model in its
 `SKILL.md`, but Claude Code uses it only for the turn in which you run the skill by its name; the later
 turns of the session run on your own default model.
 
 | Skill | What it does |
 |---|---|
-| `/phiwer:wf-discover` | Optional, before design. Explores a fuzzy idea with you and turns it into dated, shareable artifacts: a discovery doc readable by product people and engineers, diagrams drawn by a **diagrammer** (Mermaid or Graphviz, rendered to SVG and PNG), a comprehension test by an **outsider** (a fresh subagent playing a product manager), and proposed tasks for `/wf-design`. Its first turn runs on Opus. See [Discovery](#discovery). |
-| `/phiwer:wf-design` | The **Elephant**: proposes a tier (small / medium / large), creates the spec early and keeps it current while you plan, argues the design with you toward six gates, dispatches **researchers**, tests the spec with a **goldfish** (fresh subagent given only its path), runs a **critic** for large tier (optional for medium), plus opt-in [lens critics](#critic-lenses) when the design has such risks. It checks the spec with `factory check --run-checks`, asks whether you agree, and prints the next two commands. It never runs them. After a [stopped build](../factory/README.md#after-a-stopped-build) it helps you choose how to go on, and writes version 2 if the plan was wrong. |
+| `/phiwer:wf-discover` | Optional, before design. Explores a fuzzy idea with you and turns it into dated, shareable artifacts: a discovery doc readable by product people and engineers, diagrams drawn by a **diagrammer** (Mermaid or Graphviz, rendered to SVG and PNG), a comprehension test by an **outsider** (a fresh subagent playing a product manager), and proposed tasks for `factory design`. Its first turn runs on Opus. See [Discovery](#discovery). |
 | `/phiwer:wf-init` | Sets up a project, see [Setting up a project](#setting-up-a-project). |
 | `/phiwer:wf-clear-context` | Clears saved workflow context for a ticket. Specs are untouched. |
 
-**The model of the design session.** `factory design` starts the session that runs `/wf-design`, and
-starts `claude` without a model. So the first turn runs on Opus, the model that `/wf-design` asks for, and
-the later ones on your own default model. The `design` key of `.factory/config.json` can set one for the
-whole session, see [Workers](../factory/README.md#3-workers). How `/wf-design` and the `factory` commands
+## The design session
+
+The session of `factory design` is the **Elephant**: it proposes a tier (small / medium / large), creates the
+spec early and keeps it current while you plan, argues the design with you toward six gates, dispatches
+**researchers**, tests the spec with a **goldfish** (fresh subagent given only its path), runs a **critic**
+for large tier (optional for medium), plus opt-in [lens critics](#critic-lenses) when the design has such
+risks. It checks the spec with `factory check --run-checks`, asks whether you agree, and prints the next two
+commands. It never runs them. After a [stopped build](../factory/README.md#after-a-stopped-build) it helps you
+choose how to go on, and writes version 2 if the plan was wrong.
+
+The session runs on Opus. The `design` key of `.factory/config.json` can set another model, see
+[Workers](../factory/README.md#3-workers). Its prompt is
+[factory/prompts/designer.md](../factory/prompts/designer.md). How it and the `factory` commands
 work together is in [factory/README.md](../factory/README.md#from-spec-to-build).
 
 **A ticket in several repos.** When a ticket changes more than one repo, design it in a workspace: a git
 repo beside the code repos with `.factory/repos.json`, the list of repos, which `factory repo add` fills.
-`factory design <ID>` there starts one session with access to every repo of the list. `/wf-design` keeps the
+`factory design <ID>` there starts one session with access to every repo of the list. It keeps the
 shared decisions, the contracts and the order of the work in `notes.md` of the ticket's folder in the
 workspace, writes a spec only in the repos that need one, each in a worktree of its own, and never writes in
 your own checkouts. `factory status <ID>` in the workspace shows each repo's home. See
@@ -46,9 +56,9 @@ your own checkouts. `factory status <ID>` in the workspace shows each repo's hom
 
 The six agents ship with the plugin (`phiwer:researcher`, `phiwer:goldfish`, `phiwer:critic`,
 `phiwer:code-reviewer`, `phiwer:diagrammer`, `phiwer:outsider`). Project agents from `/wf-init` are domain
-specialists that `/wf-design` can use for research or as a lens critic.
+specialists that the design session can use for research or as a lens critic.
 
-Small-tier tickets have no spec and no build: `/wf-design` makes the change itself.
+Small-tier tickets have no spec and no build: the design session makes the change itself.
 
 ## Setting up a project
 
@@ -120,11 +130,11 @@ A lens critic checks a design for one kind of risk, from a checklist. The plugin
 | `ddd-hexagonal` | a domain model, aggregates, ports or messaging, in a backend with DDD and ports and adapters |
 | `frontend` | screens, components or client state |
 
-`/wf-design` proposes up to two of them, for medium and large tickets, and adds only those you confirm.
+The design session proposes up to two of them, for medium and large tickets, and adds only those you confirm.
 
 A project can add lenses of its own: name a file in `lensFile` (see [Project config](#project-config)), with
 one `## <name>` heading per lens, a "Use when:" line and a checklist, like the bundled
-[critic-lenses.md](../phiwer/skills/wf-design/references/critic-lenses.md). These do not count against the
+[critic-lenses.md](../factory/references/critic-lenses.md). These do not count against the
 limit of two. Commit the file, so that a ticket's worktree has it too. Project conventions belong in `AGENTS.md`,
 or `CLAUDE.md` where that folder has no `AGENTS.md`, and in `.claude/rules/`, which every phase already follows.
 
@@ -139,18 +149,18 @@ or `CLAUDE.md` where that folder has no `AGENTS.md`, and in `.claude/rules/`, wh
 ```
 
 `roadmapFile` is optional and unset by default. Set it (e.g. `"roadmapFile": "ROADMAP.md"`)
-only if the project keeps its tickets in a file rather than an issue tracker: `/wf-design` then
+only if the project keeps its tickets in a file rather than an issue tracker: the design session then
 reads a ticket's entry from it, and the close session of `factory close` marks the ticket complete. `/wf-init` offers it
 when it finds a `ROADMAP.md`, `BACKLOG.md` or `TODO.md`.
 
 `discoveryDir` is optional and defaults to `docs/discovery`: the folder where `/wf-discover`
-keeps its discoveries, one subfolder per feature slug. `/wf-design` reads a discovery from there
+keeps its discoveries, one subfolder per feature slug. The design session reads a discovery from there
 when a ticket's description or roadmap entry references it. `/wf-init` does not ask about it;
 set it by hand (`"discoveryDir": "docs/ideas"`) to use another folder.
 
 `lensFile` is optional and unset by default: a path from the repo root to the project's own
 [critic lenses](#critic-lenses), for example `"lensFile": ".claude/critic-lenses.md"`. If the file is
-missing, `/wf-design` says so and uses the bundled lenses.
+missing, the design session says so and uses the bundled lenses.
 
 `jira` is optional, see [Jira](#jira).
 
@@ -160,7 +170,7 @@ be in both files.
 
 ## Specs
 
-A spec is what `/wf-design` writes and `factory build` builds. Specs are grouped by ticket prefix, so
+A spec is what the design session writes and `factory build` builds. Specs are grouped by ticket prefix, so
 each team's specs share a folder, and the files that belong to a spec are beside it:
 
 ```
@@ -177,7 +187,7 @@ docs/builds/
 ```
 
 All of these are committed, so developers can review them and later sessions can read why the code is
-the way it is: a commit's ticket prefix leads straight to its spec. `/wf-design` reads earlier
+the way it is: a commit's ticket prefix leads straight to its spec. The design session reads earlier
 specs for the area it is changing and lists them under Earlier specs in Context. The format is in
 [factory/spec-template.md](../factory/spec-template.md), and `factory template` prints it.
 
@@ -197,7 +207,7 @@ So whether an earlier spec still holds is in the close records of later tickets,
 they disagree. Specs are never moved to an archive, because moving them breaks every link to them.
 
 **Docs from before 3.0.0** have another format, with a `status` and an As-built section. They stay as
-history, and `/wf-design` reads them. They can no longer be built or closed; see
+history, and the design session reads them. They can no longer be built or closed; see
 [Upgrading to 3.0.0](upgrading.md#upgrading-to-300). Before 2.5, they went into a flat `designDir` (default
 `docs/design`). They are still found there, and `/wf-init` offers to move the finished ones.
 `docs/specs/archive` from the pre-2.0 pipeline stays where it is and is still scanned for rule
@@ -240,7 +250,7 @@ is still written and embedded in the doc as a `mermaid` block, which GitHub and 
 render; a later run renders it once a renderer is installed. Expect roughly 200 KB per Mermaid
 SVG.
 
-A discovery ends in proposed tasks, each with a description you can pass to `/wf-design` as
+A discovery ends in proposed tasks, each with a description you can pass to `factory design` as
 is. If `roadmapFile` is set, the tasks are also appended there after you confirm them, with the
 next free ticket IDs when the roadmap uses IDs. The skill does not commit; it lists the files it
 wrote and prints one `factory design` command per task. A discovery may also conclude without
@@ -264,7 +274,7 @@ The flow, with the Jira key as the ticket ID:
 
 | Phase | In Jira |
 |---|---|
-| `/wf-design` | Fetches the ticket, or offers to create one when you give no ID. Offers a before/after refresh of a vague title or description (updated only on your confirmation). Moves it to In Progress and comments at the milestones: started, design chosen, review rounds that changed the design, and the design agreed in the session, with `factory approve` and the build to follow. |
+| The design session | Fetches the ticket. Offers a before/after refresh of a vague title or description (updated only on your confirmation). Moves it to In Progress and comments at the milestones: started, design chosen, review rounds that changed the design, and the design agreed in the session, with `factory approve` and the build to follow. |
 | `factory approve`, `factory build` | Nothing: the factory does not know about Jira. |
 | `factory close` | The close session posts a comment on the build (who approved the spec and when, the result, chunks and attempts, the review), then a closing comment (what was delivered, whether every criterion holds, any skipped updates). Moves the ticket to In Review. |
 
@@ -304,7 +314,7 @@ is the dominant cost driver** (far more than generation):
 
 - **Close with `factory close TRA-1`** in a terminal: it starts a fresh session, not the one that made the
   design, which has all it needs in the spec, the build report and git. A long design can also go on in a fresh session, started with
-  `factory design TRA-1`: `/wf-design` resumes from the spec.
+  `factory design TRA-1`: the design session resumes from the spec.
 - **`/clear` between unrelated ad-hoc tasks**, so you're not re-reading the previous task's
   transcript.
 
