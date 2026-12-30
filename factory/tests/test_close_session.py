@@ -26,6 +26,7 @@ from test_ticket import TicketCase  # noqa: E402
 SESSION = [sys.executable, os.path.join(HERE, "fake_session.py"), "{ticket}", "{prompt_file}"]
 PROMPT = ".factory/runs/DEMO-1/close/prompt.md"
 JIRA = ".factory/runs/DEMO-1/close/jira.md"
+REVIEWER = ".factory/runs/DEMO-1/close/code-reviewer.md"
 COMPLETE = ("---\ntype: Close Record\nclose_format: 1\nid: DEMO-1\nversion: 1\n---\n\n"
             "# Close of DEMO-1 version 1: A thing: small\n\n"
             f"## Manual criteria\n{MANUAL}\n\n## After the build\nNone\n\n"
@@ -288,14 +289,16 @@ class PromptTest(CloseSessionCase):
         facts = (f"Ticket: DEMO-1\nVersion: 1\nSpec: {DOC}\nClose record: {RECORD}\nBuild report: {report}\n"
                  f"Home: {os.path.realpath(self.home)}\nMain checkout: {main}\nSpec directory: docs/specs\n"
                  f"Report directory: docs/builds\nRule files: none\nScripts: {scripts}\n"
-                 f"Jira reference: {JIRA}\nCheck command: factory close --record-only DEMO-1\n"
+                 f"Reviewer: {REVIEWER}\nJira reference: {JIRA}\nCheck command: factory close --record-only DEMO-1\n"
                  "Check timeout: 1260\n\n")
         with open(os.path.join(REPO, "factory", "prompts", "closer.md"), encoding="utf-8") as handle:
             closer = handle.read()
         self.assertEqual(self.read_in(PROMPT), facts + closer)
         with open(os.path.join(REPO, "factory", "references", "jira.md"), encoding="utf-8") as handle:
             self.assertEqual(self.read_in(JIRA), handle.read())
-        for path in (PROMPT, JIRA):
+        with open(os.path.join(REPO, "factory", "references", "code-reviewer.md"), encoding="utf-8") as handle:
+            self.assertEqual(self.read_in(REVIEWER), handle.read())
+        for path in (PROMPT, JIRA, REVIEWER):
             self.assertEqual(git(self.home, "check-ignore", "-q", path, check=False).returncode, 0, path)
         self.assertEqual(self.home_status(), f"?? {RECORD}\n")
 
@@ -336,7 +339,8 @@ class PromptTest(CloseSessionCase):
             text = handle.read()
         self.assertIn('packages = ["factory"]\nexclude = ["factory/tests"]\n', text)
         for path in ("scripts/check-rule-citations.py", "scripts/check-rule-coverage.py",
-                     "scripts/record-token-usage.py", "references/jira.md", "prompts/closer.md"):
+                     "scripts/record-token-usage.py", "references/jira.md",
+                     "references/code-reviewer.md", "prompts/closer.md"):
             self.assertTrue(os.path.isfile(os.path.join(REPO, "factory", path)), path)
 
 

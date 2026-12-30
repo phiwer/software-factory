@@ -54,8 +54,9 @@ workspace, writes a spec only in the repos that need one, each in a worktree of 
 your own checkouts. `factory status <ID>` in the workspace shows each repo's home. See
 [A ticket in several repos](../factory/README.md#a-ticket-in-several-repos).
 
-The six agents ship with the plugin (`phiwer:researcher`, `phiwer:goldfish`, `phiwer:critic`,
-`phiwer:code-reviewer`, `phiwer:diagrammer`, `phiwer:outsider`). Project agents from `/wf-init` are domain
+The **researcher**, the **goldfish**, the **critic** and the **code reviewer** of the close session are fresh
+subagents with a prompt file of the factory, in [factory/references/](../factory/references). The agents of
+`/wf-discover`, `phiwer:diagrammer` and `phiwer:outsider`, ship with the plugin. Project agents from `/wf-init` are domain
 specialists that the design session can use for research or as a lens critic.
 
 Small-tier tickets have no spec and no build: the design session makes the change itself.

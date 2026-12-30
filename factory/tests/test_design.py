@@ -178,9 +178,10 @@ class PromptTest(DesignCase):
             with open(os.path.join(folder, name), encoding="utf-8") as handle:
                 text = handle.read()
             named |= set(re.findall(r"\{References\}/([\w-]+\.md)", text))
+            named |= {f"{role}.md" for role in re.findall(r"^\| `([\w-]+)` \| (?:Opus|Sonnet) \|$", text, re.MULTILINE)}
             for script in re.findall(r"\{Scripts\}/([\w-]+\.py)", text):
                 self.assertTrue(os.path.isfile(os.path.join(REPO, "factory", "scripts", script)), script)
-            for gone in ("SKILL", "$ARGUMENTS", "/wf-design"):
+            for gone in ("SKILL", "$ARGUMENTS", "/wf-design", "phiwer:"):
                 self.assertNotIn(gone, text, name)
         self.assertEqual(named, set(os.listdir(folder)) - {"prompt.md"})
 

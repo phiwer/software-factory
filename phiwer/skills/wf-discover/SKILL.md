@@ -153,7 +153,7 @@ How to behave:
   to it. If there is none, say so briefly and move on.
 - **Don't guess about the system.** Dispatch researchers rather than reading code in depth here.
 
-**Dispatch researchers early** (`phiwer:researcher`), one question per area (current flow,
+**Dispatch researchers early** (a fresh subagent that reads `{SKILL_DIR}/../../../factory/references/researcher.md` and follows it), one question per area (current flow,
 modules involved, existing similar features), all in one message so they run in parallel, and
 in the background when the dispatch tool offers it (`run_in_background`), so the code is mapped
 while the user answers. The brief has exactly these three fields, nothing else:

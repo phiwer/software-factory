@@ -75,7 +75,7 @@ def command(config, spec_id, prompt_file):
 
 
 def write_prompt(home, config, spec, report):
-    """Writes prompt.md, the facts and then closer.md, and jira.md beside it. Returns the path of prompt.md
+    """Writes prompt.md, the facts and then closer.md, and the files it names beside it. Returns the path of prompt.md
     relative to the home."""
     folder = f"{RUNS}/{spec['id']}/close"
     jira = f"{folder}/jira.md"
@@ -92,11 +92,12 @@ def write_prompt(home, config, spec, report):
         ("Report directory", config["reportDir"]),
         ("Rule files", ", ".join(rules.applying(home)) or "none"),
         ("Scripts", SCRIPTS),
+        ("Reviewer", f"{folder}/code-reviewer.md"),
         ("Jira reference", jira),
         ("Check command", f"factory close --record-only {spec['id']}"),
         ("Check timeout", int(timeout) if timeout == int(timeout) else timeout),
     ]
-    return session.write_prompt(home, folder, facts, "closer.md", ["jira.md"])
+    return session.write_prompt(home, folder, facts, "closer.md", ["jira.md", "code-reviewer.md"])
 
 
 def after_merge(home, spec):

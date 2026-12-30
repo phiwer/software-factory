@@ -8,7 +8,8 @@ from .common import SCRIPTS, FactoryError
 from .session import RUNS, foreground, interactive
 
 # The files that prompts/designer.md sends the session to.
-REFERENCES = ["tiers.md", "gates.md", "critic-lenses.md", "stopped-build.md", "several-repos.md", "jira.md"]
+REFERENCES = ["tiers.md", "gates.md", "critic-lenses.md", "stopped-build.md", "several-repos.md", "jira.md",
+              "researcher.md", "goldfish.md", "critic.md"]
 
 # What reading the files that a session left behind can raise.
 READ_ERRORS = (FactoryError, OSError, ValueError)

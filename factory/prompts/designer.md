@@ -328,7 +328,21 @@ without polling.
 ## Step 5: Dispatch subagents
 
 Subagent reports land back in this context, so keep briefs precise and demand compact output.
-They are agents of the plugin: `phiwer:researcher`, `phiwer:goldfish`, `phiwer:critic`.
+Each has a prompt file of the factory. Start a fresh general-purpose subagent, never a project's or a
+plugin's agent of the same name, with this line first and the brief of its role after it:
+
+```
+Read {ROOT}/{References}/<role>.md and follow it. Your brief:
+```
+
+| Role | Model |
+|---|---|
+| `researcher` | Sonnet |
+| `goldfish` | Sonnet |
+| `critic` | Opus |
+
+Start the subagent's description with the role, for example `goldfish: round 1`, because the token ledger
+counts by it. All three only read; do not let one change a file.
 
 **researcher**: for questions about the existing system or external facts. For a
 domain-specific question, a project agent from `.claude/agents/` (e.g. a DDD or security
@@ -344,7 +358,7 @@ Parallelize independent questions. Merge what comes back into the doc's Context 
 Assumptions with file references, rather than leaving it only in the conversation.
 
 **goldfish**: tests whether the doc stands alone. Pass it **only the doc path**, never a
-summary, explanation or extra context. Anything you add is the Elephant's memory leaking in,
+summary, explanation or extra context beside the line above. Anything you add is the Elephant's memory leaking in,
 and it defeats the test.
 
 ```

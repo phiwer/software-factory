@@ -61,6 +61,7 @@ LEDGER_HEADER = ("timestamp", "ticket", "phase", "user", "model",
                   "scope", "agent_type", "effort", "dispatches", "outcomes",
                   "input_tokens", "output_tokens", "cache_read_tokens",
                   "cache_creation_tokens")
+ROLE_RE = re.compile(r"(researcher|goldfish|critic|code-reviewer)\b")
 OUTCOME_RE = re.compile(r"(?:Status|Verdict):?\**:?\s*`?(DONE|STOPPED|BLOCKED|CLEAN|VIOLATIONS)")
 
 
@@ -248,8 +249,12 @@ def _breakdown(path):
 
 
 def _agent_type(transcript_path):
-    """The subagent's type from the meta file Claude Code writes next to its transcript."""
+    """The subagent's role from the meta file Claude Code writes next to its transcript: the role that its
+    description starts with, as the factory's prompts ask, else its type."""
     meta = _load_context(transcript_path[:-len(".jsonl")] + ".meta.json")
+    role = ROLE_RE.match(str(meta.get("description") or ""))
+    if role and meta.get("agentType") == "general-purpose":
+        return role.group(1)
     return meta.get("agentType") or "unknown"
 
 
