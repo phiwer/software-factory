@@ -338,7 +338,7 @@ packs.
 - **Spring Data is wrapped** (decided by the user 2026-12-30). A repository in the domain is a plain interface with only the
   methods that the domain needs. A class in infrastructure implements it, and uses an interface there that extends
   `JpaRepository`. So no caller gets `deleteAll` or `findAll` for free. Three rules follow: the domain uses only annotations of
-  Spring and JPA and no other type of theirs; an interface that extends `JpaRepository` is in infrastructure; and it is not public.
+  Spring and JPA, with the JPA enums that they take, such as `FetchType.LAZY`, and no other type of theirs; an interface that extends `JpaRepository` is in infrastructure; and it is not public.
 - **The DDD profile starts in a real project.** TB-2 in trackerbench writes the layer tests, with the package names and the
   settings in a file of their own. This ticket then moves the tests into the library, already tried on a real project, and
   trackerbench uses them from there.
