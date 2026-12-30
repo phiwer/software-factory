@@ -1,13 +1,12 @@
 # Reference
 
-The skills of the plugin and what surrounds them. The factory has its own reference in
+The design and close sessions, and what surrounds them. The factory has its own reference in
 [factory/README.md](../factory/README.md), and the guardrails in
 [factory/references/guardrails.md](../factory/references/guardrails.md). Upgrading is in
 [upgrading.md](upgrading.md).
 
-- [The skills](#the-skills)
 - [The design session](#the-design-session)
-- [Setting up a project](#setting-up-a-project)
+- [Project agents](#project-agents)
 - [What to commit](#what-to-commit)
 - [Tiers](#tiers)
 - [Critic lenses](#critic-lenses)
@@ -17,19 +16,6 @@ The skills of the plugin and what surrounds them. The factory has its own refere
 - [Jira](#jira)
 - [Token usage](#token-usage)
 - [Session cost](#session-cost)
-
-## The skills
-
-Skills are namespaced as `/phiwer:wf-init`, `/phiwer:wf-discover`, etc. The design has no skill: `factory design`
-starts its session, see [The design session](#the-design-session). A skill names a model in its
-`SKILL.md`, but Claude Code uses it only for the turn in which you run the skill by its name; the later
-turns of the session run on your own default model.
-
-| Skill | What it does |
-|---|---|
-| `/phiwer:wf-discover` | Optional, before design. Explores a fuzzy idea with you and turns it into dated, shareable artifacts: a discovery doc readable by product people and engineers, diagrams drawn by a **diagrammer** (Mermaid or Graphviz, rendered to SVG and PNG), a comprehension test by an **outsider** (a fresh subagent playing a product manager), and proposed tasks for `factory design`. Its first turn runs on Opus. See [Discovery](#discovery). |
-| `/phiwer:wf-init` | Sets up a project, see [Setting up a project](#setting-up-a-project). |
-| `/phiwer:wf-clear-context` | Clears saved workflow context for a ticket. Specs are untouched. |
 
 ## The design session
 
@@ -55,57 +41,29 @@ your own checkouts. `factory status <ID>` in the workspace shows each repo's hom
 [A ticket in several repos](../factory/README.md#a-ticket-in-several-repos).
 
 The **researcher**, the **goldfish**, the **critic** and the **code reviewer** of the close session are fresh
-subagents with a prompt file of the factory, in [factory/references/](../factory/references). The agents of
-`/wf-discover`, `phiwer:diagrammer` and `phiwer:outsider`, ship with the plugin. Project agents from `/wf-init` are domain
-specialists that the design session can use for research or as a lens critic.
+subagents with a prompt file of the factory, in [factory/references/](../factory/references).
 
 Small-tier tickets have no spec and no build: the design session makes the change itself.
 
-## Setting up a project
+## Project agents
 
-Run once per project to detect the tech stack, create project-specific domain agents, and write `project-config.json`:
-
-```
-/phiwer:wf-init
-```
-
-This creates `.claude/agents/` (e.g. `qa-engineer.md`, `backend-dev.md`) and `.claude/context/` (excerpts
-per agent of the rule files: `AGENTS.md`, or `CLAUDE.md` where there is no `AGENTS.md`, and `.claude/rules/`).
-The close session of `factory close` refreshes the excerpts when it updates the project's rules. It also offers to write `.factory/guardrails.json`, see
-[the guardrails reference](../factory/references/guardrails.md).
-
-### Upgrading after a plugin update
-
-Agent files are part generated boilerplate, part project-specific content you tune over time.
-When a plugin release changes the generated part, re-run `/phiwer:wf-init` and choose
-**"Upgrade agents to current template"**:
-
-```
-/phiwer:wf-init
-```
-
-It replaces the boilerplate — everything from `## Review Process` down, carrying a
-`<!-- wf-init template: X.Y.Z -->` stamp — and leaves the description, Project Context, Focus
-Areas and Key Patterns exactly as they are. Anything it notices about the project-specific
-half (a description predating a format change, a critic lens no agent claims) is **reported,
-never edited**. Files that were not generated from the template are skipped untouched.
-
-The upgrade never resets paths you chose in `project-config.json`. It may remove retired keys and add
-`lensFile` or `jira`, each only with your consent. It also offers to write `.factory/guardrails.json`
-and `.factory/config.json` when a build would need them, and stops at the start if the factory is
-missing or too old. The context excerpts are regenerated, as they are on any run.
+`factory init` sets up a project, see [Set up a project](../README.md#set-up-a-project). Agents of the project's own,
+in `.claude/agents/`, are optional: the design session can use them for research or as a lens critic, going by their
+descriptions. If there are excerpts of the rule files for them in `.claude/context/`, the close session refreshes
+those when it updates the project's rules.
 
 ## What to commit
 
-- **Commit** `.claude/agents/` and `.claude/context/` — the domain agents are project-shared, so the whole team gets the same specialists.
+- **Commit** `.claude/agents/` and `.claude/context/`, if the project has them, so the whole team gets the same specialists.
 - **Commit** `.factory/guardrails.json`, which a build needs, and `.factory/config.json` and the [lens file](#critic-lenses) if the project has them.
-- **Ignore** `.claude/workflow/` — it holds machine-local config (`project-config.json`) and transient per-feature state (`{FEATURE-ID}-context.json`) that should not be shared. Add this to your project's `.gitignore`:
+- **Ignore** `.claude/workflow/` — it holds machine-local config (`project-config.json`) and transient per-feature state (`{FEATURE-ID}-context.json`) that should not be shared. `factory init` adds this to your project's `.gitignore`:
 
   ```gitignore
   .claude/workflow/
   ```
 
-  Because `project-config.json` is ignored, each fresh checkout regenerates it by running `/phiwer:wf-init` once (or recreate the small JSON by hand — see [Project config](#project-config)).
+  Because `project-config.json` is ignored, each fresh checkout needs it written again, see [Project config](#project-config).
+  A project that keeps the defaults needs none.
 
 ## Tiers
 
@@ -120,7 +78,7 @@ the residue goes to you instead of looping again.
 
 ## Critic lenses
 
-A lens critic checks a design for one kind of risk, from a checklist. The plugin bundles six:
+A lens critic checks a design for one kind of risk, from a checklist. The factory bundles six:
 
 | Lens | For designs with |
 |------|------------------|
@@ -141,7 +99,7 @@ or `CLAUDE.md` where that folder has no `AGENTS.md`, and in `.claude/rules/`, wh
 
 ## Project config
 
-`.claude/workflow/project-config.json`:
+`.claude/workflow/project-config.json` is optional, and written by hand:
 
 ```json
 {
@@ -151,13 +109,12 @@ or `CLAUDE.md` where that folder has no `AGENTS.md`, and in `.claude/rules/`, wh
 
 `roadmapFile` is optional and unset by default. Set it (e.g. `"roadmapFile": "ROADMAP.md"`)
 only if the project keeps its tickets in a file rather than an issue tracker: the design session then
-reads a ticket's entry from it, and the close session of `factory close` marks the ticket complete. `/wf-init` offers it
-when it finds a `ROADMAP.md`, `BACKLOG.md` or `TODO.md`.
+reads a ticket's entry from it, and the close session of `factory close` marks the ticket complete.
 
-`discoveryDir` is optional and defaults to `docs/discovery`: the folder where `/wf-discover`
-keeps its discoveries, one subfolder per feature slug. The design session reads a discovery from there
-when a ticket's description or roadmap entry references it. `/wf-init` does not ask about it;
-set it by hand (`"discoveryDir": "docs/ideas"`) to use another folder.
+`discoveryDir` is optional and defaults to `docs/discovery`: the folder of the
+[discoveries](#discovery), one subfolder per feature slug. The design session reads a discovery from there
+when a ticket's description or roadmap entry references it. Set
+`"discoveryDir": "docs/ideas"` to use another folder.
 
 `lensFile` is optional and unset by default: a path from the repo root to the project's own
 [critic lenses](#critic-lenses), for example `"lensFile": ".claude/critic-lenses.md"`. If the file is
@@ -209,67 +166,29 @@ they disagree. Specs are never moved to an archive, because moving them breaks e
 
 **Docs from before 3.0.0** have another format, with a `status` and an As-built section. They stay as
 history, and the design session reads them. They can no longer be built or closed; see
-[Upgrading to 3.0.0](upgrading.md#upgrading-to-300). Before 2.5, they went into a flat `designDir` (default
-`docs/design`). They are still found there, and `/wf-init` offers to move the finished ones.
+[From older versions](upgrading.md#from-older-versions). Before 2.5, they went into a flat `designDir` (default
+`docs/design`). They are still found there.
 `docs/specs/archive` from the pre-2.0 pipeline stays where it is and is still scanned for rule
 citations.
 
 ## Discovery
 
-`/phiwer:wf-discover` is for the step before a ticket exists: an idea that has to be understood
-and explained, to engineers and product people alike, before it can be split into tickets. It
-is keyed by a feature **slug** rather than a ticket. `/phiwer:wf-discover <description>` starts
-one (Claude proposes the slug, you confirm it); `/phiwer:wf-discover <slug>` resumes it.
-
-```
-docs/discovery/<slug>/
-  2026-12-07-discovery.md                 the discovery doc
-  2026-12-07-workflow.mmd .svg .png       today vs proposed workflow (required)
-  2026-12-07-system-map.mmd .svg .png     systems and modules, new / changed / unchanged (required)
-  2026-12-07-sequence-<topic>.mmd ...     optional diagrams from the catalogue
-  2026-12-09-discovery.md                 a later iteration; `previous:` links back
-  2026-12-09-workflow.mmd .svg .png       only diagrams revised that day get a new date
-```
-
-Revisions are new dated snapshots: a doc or diagram changed on a later day is written under that
-day's date and the old file stays, so links never break and the evolution of the idea stays
-visible. A change on the same day overwrites that day's file. The doc's top half (summary,
-problem, actors, today and proposed, scope) is written for product people; the bottom half
-(system changes with `file:line` references, decisions, open questions, proposed tasks) for
-engineers.
-
-Diagrams come from a catalogue layered by audience (product, interaction, engineering) with one
-shared colour code for new, changed, unchanged and removed parts. `workflow` and `system-map` are
-always drawn; `task-plan` is drawn when there are three or more tasks. The **diagrammer** writes
-the source, renders it, looks at the PNG and fixes what it sees, so the session never handles
-render errors or images itself. Before the tasks are final, an **outsider** reads only the doc
-and the PNGs and reports what it understood (at most two rounds).
-
-Rendering needs the Mermaid CLI (`npm install -g @mermaid-js/mermaid-cli`, provides `mmdc`) and
-optionally Graphviz (`dot`, used for large system maps). Without a renderer the diagram source
-is still written and embedded in the doc as a `mermaid` block, which GitHub and most IDEs
-render; a later run renders it once a renderer is installed. Expect roughly 200 KB per Mermaid
-SVG.
-
-A discovery ends in proposed tasks, each with a description you can pass to `factory design` as
-is. If `roadmapFile` is set, the tasks are also appended there after you confirm them, with the
-next free ticket IDs when the roadmap uses IDs. The skill does not commit; it lists the files it
-wrote and prints one `factory design` command per task. A discovery may also conclude without
-tasks when the idea is dropped. Its token usage goes to
-`{specDir}/token-ledger/discovery-<slug>.csv`.
+A discovery is for the step before a ticket exists: an idea that has to be understood and explained before it can be
+split into tickets. The factory writes none, but the design session reads one: when the ticket's description or roadmap
+entry names a path under `discoveryDir`, it reads the latest `<date>-discovery.md` in that folder, and the sources of
+the diagrams in it, as input on intent and scope. The skill `/phiwer:wf-discover` of the plugin in
+[claude-workflow](https://github.com/phiwer/claude-workflow) writes them in that form.
 
 ## Jira
 
-Optional. `/wf-init` asks "Use Jira?" and, on yes, finds the Jira MCP server your project uses,
-asks for the site URL, project key and issue type, maps each operation to one of the server's
-tools and verifies the project with a read-only lookup. Nothing is enabled until that check
-passes. The result is a `jira` block in `project-config.json`, described in
-[factory/references/jira.md](../factory/references/jira.md#config-schema).
+Optional. A `jira` block in `project-config.json` turns it on, for a Jira MCP server that your agent sessions have. It is
+described in [factory/references/jira.md](../factory/references/jira.md#config-schema), and an agent session can fill it in
+from there.
 
-`statuses` maps the two workflow states to your Jira status names (for example
-`"inReview": "Code Review"`); on a mismatch the skill asks once and remembers the answer. `/wf-init` also
-adds an `mcp__<server>` allow rule to `.claude/settings.local.json` so the Jira tools do not prompt on
-every call. With `jira` absent or `enabled: false`, every skill behaves as before.
+`statuses` maps the two workflow states to your Jira status names (for example `"inReview": "Code Review"`); on a
+mismatch the session asks once and remembers the answer. To stop a prompt on every call, allow `mcp__<server>` in
+`.claude/settings.local.json`, and have git ignore that file. With `jira` absent or `enabled: false`, nothing about
+Jira happens.
 
 The flow, with the Jira key as the ticket ID:
 
@@ -285,7 +204,7 @@ Small-tier tickets get a files-to-touch comment and a summary, and move to In Re
 implementation, since no `factory close` runs for them.
 
 Only the orchestrating session calls Jira; subagents never do. The failure policy is stop and
-ask: when a call fails, the skill shows the error and asks whether to retry, skip that update
+ask: when a call fails, the session shows the error and asks whether to retry, skip that update
 (it is listed by the close session) or stop using Jira for the ticket. Comments already posted are recorded in the ticket's context file, so a resumed
 session does not repost them. The shared rules live in `factory/references/jira.md`.
 
@@ -303,8 +222,7 @@ never edit the same file; read it all by globbing the directory. Versions before
 single `{specDir}/TOKEN_LEDGER.csv`, which is no longer written; convert it with
 `record-token-usage.py --mode split --ledger {specDir}/TOKEN_LEDGER.csv --ledger-dir
 {specDir}/token-ledger` and delete it. Commit the ledger: it is the only durable, cross-feature record
-of what each ticket cost and who ran it. Best-effort: if the helper
-(`scripts/record-token-usage.py`) is missing, the session proceeds without recording.
+of what each ticket cost and who ran it.
 
 ## Session cost
 

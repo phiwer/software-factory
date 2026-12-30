@@ -5,7 +5,7 @@ import json
 import os
 import sys
 
-from . import (against_repo, approval, close, close_session, commands, contract, design, evals, progress, proof, status,
+from . import (against_repo, approval, close, close_session, commands, contract, design, evals, init, progress, proof, status,
                ticket, viewer, workflow, workspace)
 from .common import HERE, FactoryError, current_ref, identity, read_json, refuse_own_repo, repo_root, write_text
 from .engine import EXIT, Run, build
@@ -300,6 +300,10 @@ def cmd_build(args):
     return EXIT[result]
 
 
+def cmd_init(args):
+    return init.run(repo_root(os.getcwd()), args.test, args.test_paths)
+
+
 def cmd_status(args):
     """In a workspace without --repo, a block for each repo with a home; with it, as in that repo."""
     here = _in_workspace(args)
@@ -385,6 +389,14 @@ def main(argv=None):
     check.add_argument("--details", action="store_true", help="also show the files per chunk, every "
                        "criterion, the names under Impact and the steps of the build")
     check.set_defaults(run=cmd_check)
+
+    first = subcommands.add_parser("init", help="write a project's .factory/guardrails.json, with its test command, "
+                                "and have git ignore the sessions' notes; replaces and commits nothing")
+    first.add_argument("--test", metavar="COMMAND", help="the command that runs the tests, or '' for none; without "
+                       "this option it is asked")
+    first.add_argument("--test-paths", action="append", default=[], metavar="GLOB", help="files that hold tests, such "
+                       "as tests/**; can be repeated")
+    first.set_defaults(run=cmd_init)
 
     begin = subcommands.add_parser("start", parents=[located], help="find the ticket's home, or switch this "
                                 "checkout to the ticket's branch (or create a worktree on it); prints the path. In "

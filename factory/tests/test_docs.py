@@ -1,4 +1,4 @@
-"""Tests of the documentation: the links, the `factory` commands, the skills and the JSON blocks that the docs
+"""Tests of the documentation: the links, the `factory` commands and the JSON blocks that the docs
 show have to exist and be valid. They read the files only, and start no session and no LLM.
 Run with:
 python3 -m unittest factory.tests.test_docs
@@ -176,8 +176,8 @@ def options(subcommand):
 
 
 def unknown_commands(text):
-    """The `factory` commands whose subcommand or option does not exist, and the `/phiwer:` skills without a
-    folder in phiwer/skills/."""
+    """The `factory` commands whose subcommand or option does not exist, and any `/phiwer:` skill other than
+    the discovery of claude-workflow: the factory has none."""
     problems = []
     for words in commands(text):
         shown = " ".join(words)
@@ -201,7 +201,7 @@ def unknown_commands(text):
             if option.startswith("--") and option not in known:
                 problems.append(f"unknown option {option} in: {shown}")
     for name in sorted(set(SKILL.findall(text))):
-        if not os.path.isdir(os.path.join(REPO, "phiwer", "skills", name)):
+        if name != "wf-discover":
             problems.append(f"unknown skill /phiwer:{name}")
     return problems
 
@@ -390,7 +390,7 @@ class ValidTest(unittest.TestCase):
         self.assertEqual(len(unknown_commands("```\nfactory check --run X-1\n```\n")), 1)
         self.assertEqual(unknown_commands(
             "`factory status X-1`, `factory\nbuild X-1`, `factory --version`, `factory`, `factory/README.md`,\n"
-            "`cd \"$(factory start DEMO-1)\"`, `factory <command> --help`, /phiwer:wf-init\n"
+            "`cd \"$(factory start DEMO-1)\"`, `factory <command> --help`, /phiwer:wf-discover\n"
             "```\nfactory check --run-checks X-1   # --fast is a comment\n"
             "factory eval review --trials 5 \\\n    --baseline x.json\n```\n"), [])
         guard = '```json\n{"version": 1, "checks": [], "%s": ["tests/**"]}\n```\n'

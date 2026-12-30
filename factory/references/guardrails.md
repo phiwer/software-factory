@@ -1,6 +1,6 @@
 # Guardrails reference
 
-Shared by `/wf-init` and the close session of `factory close`. A **guardrail** is a deterministic check with a pass or fail
+For people, and for the close session of `factory close`. A **guardrail** is a deterministic check with a pass or fail
 result, run by `factory/scripts/run-guardrails.py`. (The word "gate" stays reserved for the six
 planning gates.) The same working tree, config, scope file and check output always get the same
 verdict.
@@ -16,10 +16,9 @@ README.
 Exactly when `.factory/guardrails.json` exists in `HEAD`:
 `git cat-file -e HEAD:.factory/guardrails.json` succeeds. The factory needs the file: `factory check`,
 `approve` and `build` refuse while it is not in `HEAD`. A project without check commands commits
-`{"version": 1, "checks": []}`. A newly written config takes effect once it is committed. `/wf-init` offers
-to write it: it proposes checks from the root's `AGENTS.md`, or its `CLAUDE.md` where there is no `AGENTS.md`, and never
-overwrites an existing file. Or write it by
-hand from the example below.
+`{"version": 1, "checks": []}`. A newly written config takes effect once it is committed. `factory init`
+writes a first one with the project's test command, and never overwrites an existing file. Add more by hand, from the
+example below.
 
 **Stated limit.** The script sees only what `git status` shows: a builder can hide a file from it
 (`git update-index --skip-worktree`, a new `.gitignore` entry, `.git/info/exclude`). The project's

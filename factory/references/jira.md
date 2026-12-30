@@ -1,6 +1,6 @@
 # Jira integration reference
 
-Shared by `/wf-init`, the design session of `factory design` and the close session of `factory close`. They read
+Shared by the design session of `factory design` and the close session of `factory close`. They read
 this file only when
 `jira.enabled` is true in `.claude/workflow/project-config.json` and the ticket's context `jira`
 object has neither `noIssue` nor `disabled` set. Absent `jira` or `enabled: false` means the session
@@ -13,7 +13,8 @@ afterwards (`build-reported`).
 
 ## Config schema
 
-`/wf-init` adds a `jira` block to `project-config.json`:
+A person adds a `jira` block to `project-config.json`. An agent session that has the Jira MCP server can fill it in
+from this file: ask it to look up the tool names, and to try `getProject` before it sets `enabled`:
 
 ```json
 "jira": {
