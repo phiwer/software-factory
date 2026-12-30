@@ -281,57 +281,79 @@ and a list of [what the factory needs](docs/discovery/software-factory/2026-12-2
 for them. Its "profile" is only a project's settings, such as package names; what this ticket calls a profile is closer to its
 packs.
 
-**Proposed, agreed with the user 2026-12-29 in outline:**
+**Proposed, agreed with the user in outline 2026-12-29, and changed 2026-12-30:**
 - **A profile covers a part of a repo,** by globs, not the whole application. utopia-game needs three: data-oriented for
   `game-server`, layered Spring for `backend` and React for `frontend`.
-- **A profile holds** rules in the format of WF-54, the checks that enforce them, such as an ArchUnit test, and review
-  questions for what software cannot check. A small base is shared by most profiles, for example that every class belongs to a
+- **Opinionated.** A profile has one answer for each question of design, and an application that takes the profile conforms to it,
+  step by step if it exists already. One application may need another profile, such as the game server; it does not get its own
+  version of a rule. A rule that is wrong for a good application is changed in the profile, for everyone.
+- **Static tools first.** A rule is an ArchUnit test, or a check of another static tool such as PMD, when one can judge it with
+  almost no false alarms. LLM guardrails come later, one question each, for what no static tool can judge. They advise until
+  their evals pass and a number of real builds went without a false alarm; only then may one stop a build.
+- **A profile holds** packs of rules. A rule has an id, a test, a message that says what to do instead, a bad example that it
+  catches and a good one that it passes. A small base is shared by most profiles, for example that every class belongs to a
   known layer. Without that rule, a check that only looks at marked classes is dodged by leaving out the mark.
-- **Copied into the project, and replaced whole.** The project shows exactly what applies and works by itself. An update
-  replaces the copies, so there is nothing to merge, and the person reviews the diff and commits it. Nothing changes until
-  someone asks for it.
-- **Nobody edits a copy.** What belongs to the project is in a file of its own: which profile covers which folder, its
-  package names, its own rules, and the profile rules that it turned off, each with a reason. A copied test reads the
-  package names from there. For example:
+- **A shared library with a version, not copies.** The ArchUnit rules are a small Maven package, which a project adds as a test
+  dependency. A small test class in the project includes them with `ArchTests.in(...)`. Nothing changes in a project until it
+  raises the version, and no copy can drift. This replaces the plan of 2026-12-29 to copy the rules into each project. Netflix
+  shares ArchUnit rules between repos in this way, with [Nebula ArchRules](https://github.com/nebula-plugins/nebula-archrules-plugin),
+  which is a plugin for Gradle and so does not fit the Maven projects here.
+- **What a project chooses** is in one file of its own:
 
-  ```text
-  .factory/
-    profiles/data-oriented/    copied, never edited
-    rules.json                 the project's own
+  | Choice | Allowed |
+  |---|---|
+  | Which profile covers which folder, and the package names | yes |
+  | Which packs it takes | yes, whole packs |
+  | Today's breaches of a rule | recorded, and the list may only shrink |
+  | Turn off one rule | only with a written reason, which `factory approve` shows every time |
+  | Change what a rule means | no |
+  | Rules of its own, that make sense only there | yes, as tests in the project |
+
+  ```json
+  {"rules": "1.0.0", "root": "com.example.shop", "packs": ["hexagonal"], "off": {}}
   ```
+- **A builder cannot loosen the rules:**
+  - The rules are outside the repo. The test class that includes them, the project's file of choices and `**/pom.xml` are in
+    `protectedPaths`, so a chunk changes one only when its approved spec names the exact path. A `pom.xml` could otherwise drop the
+    library, lower its version or skip the tests.
+  - The recorded breaches are in `shrinkOnlyPaths`.
+  - The rules run as a check of their own, such as `./mvnw -B -q test -Dtest=ArchitectureTest`, which is expected to fail when that
+    test is missing. To prove: remove the test, the library and a rule on purpose, and see the check fail each time.
+- **It works without the factory too.** The check is an ordinary Maven test, so claude-workflow 2.x can run it in `/wf-build`, and
+  CI can run it on every pull request.
 - **A rule keeps its id for good,** and the id of a removed rule is never used again, or a rule that is turned off could
   come to mean another one.
 - **An existing project** starts with today's breaches in a list that may only shrink (`shrinkOnlyPaths`, and ArchUnit's
   frozen rules), so that only new breaches fail. The same holds for a new rule that comes with an update.
-- **Start small:** copy the files and record the version. An update is the same copy again, read with `git diff`. A command
-  that lists new, changed and removed rules comes when it is missed.
+- **Add rules carefully,** a few at a time. A rule gets in when it prevents a problem that can be named, and has been applied to
+  one real project where the user still agrees with it.
 - **Two profiles first:** data-oriented, from utopia-game (the rules of SF-203 and its `game-engine.md`), and DDD with ports
   and adapters. They are so different that they show whether the format holds.
 - **Who owns what (agreed with the user 2026-12-30).** Today the reusable rules are split: some in the factory, some written by
-  hand in each project. The factory owns the reusable part: a rule, its test, its message and its review question. The project
-  owns its choices: which profile covers which folder, its package names, the rules it turned off, and the rules that make sense
-  only there. The project still holds a copy of the profile, as above.
-- **A choice that projects make differently is a named setting,** not a fixed rule and not a sentence to interpret. The first is
-  which frameworks the domain may use, for example Spring, JPA and jMolecules. A project where the domain classes are the JPA
-  entities then shares the rule "the domain depends on no outer layer" with one that keeps its domain free of frameworks. The
-  text that the designer, the builder and the reviewer read is made from the setting, so that it cannot say something else.
+  hand in each project. The library owns the reusable part: a rule, its test and its message. The project owns the choices in the
+  table above.
 - **The DDD profile starts in a real project.** TB-2 in trackerbench writes the layer tests, with the package names and the
-  settings in a file of their own. This ticket then moves the tests here, already tried on a real project.
+  settings in a file of their own. This ticket then moves the tests into the library, already tried on a real project, and
+  trackerbench uses them from there.
 
 **To settle:**
-- Where the profiles live: in this repo, or in one of their own. This repo is public, so a rule that comes from a private
-  project is written anew, with its own examples.
-- How a hand edit of a copy is found: proposed is a checksum that `factory check` compares. The copies are also protected
-  from builders.
+- Whether the DDD profile decides which frameworks the domain may use. On 2026-12-30 this was first agreed as a named setting, so
+  that a project where the domain classes are the JPA entities can share a rule with one that keeps its domain free of
+  frameworks. An opinionated profile would have one answer; trackerbench allows Spring and JPA in the domain.
+- Where the library lives: in this repo, or in one of its own, and where it is published. This repo is public, so a rule that
+  comes from a private project is written anew, with its own examples.
+- How a test in the library reads the project's package names, and what a rule does that selects no class. ArchUnit fails it
+  by default, which catches a wrong package name but also stops a young project that has no such class yet.
+- What a profile is for a part that is not Java, such as the React frontend of utopia-game.
 - Whether `factory check` says that a newer version exists. It should not stop anyone.
 - What happens where two profiles cover the same file.
-- How a profile's check reaches the build tool, for example ArchUnit as a dependency in the project's `pom.xml`.
-- How a rule that a project learned gets back into the profile.
+- How a rule that a project learned gets back into the library.
 - Whether the critic lenses become part of the profiles.
-- How a profile is chosen: `factory init` asks (WF-44), and may suggest one for an existing project.
+- How a profile is chosen: `factory init` asks, and may suggest one for an existing project.
+- Whether this still waits for WF-54, now that the text of a rule is in its test.
 
-**Split from WF-16 (2026-12-21).** **Depends on:** WF-54, for the format of a rule. Comes before the choice of profile in
-WF-44. Suggested tier: large, or split: the format and the copy first, then one ticket per profile.
+**Split from WF-16 (2026-12-21).** **Depends on:** TB-2 in trackerbench, for the first rules, and perhaps WF-54, for the
+text of a rule. Suggested tier: large, or split: the library with the first pack, then one ticket per profile.
 
 ## WF-21 The factory in a repo of its own
 
