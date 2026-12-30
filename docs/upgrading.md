@@ -24,6 +24,14 @@ repo of its own and needs no plugin. What to do:
 5. **Remove the plugin**, unless you want its own workflow, or its `/phiwer:wf-discover`. It goes back to 2.x, which does not
    use the factory and has another spec format, so do not design a ticket of the factory with it.
 
+## The key `setup`, from 0.17.0
+
+A project may name a setup command in `.factory/config.json`, such as `"setup": "script/setup"`, which `factory start` and
+`factory design` run in a ticket's worktree, so that its checks can run there at once. A project without the key needs no
+change. Everyone who works in the repo needs 0.17.0 or later before the key is committed: an older factory refuses the whole
+config because of the unknown key. Write the script and the key by hand, as in
+[The setup of a worktree](../factory/README.md#the-setup-of-a-worktree).
+
 ## From older versions
 
 [The guide of 2026-12-30](https://github.com/phiwer/software-factory/blob/0589421109d9e2dfdced8fe47aabb48d4fe4dd28/docs/upgrading.md)

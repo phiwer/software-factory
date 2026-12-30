@@ -26,7 +26,7 @@ Decided 2026-12-25, after a review of the factory against a general guide to sof
 10. WF-60: a build may change the `.claude/` files its chunk lists (placed 2026-12-30, the warning first, because it parked a
     build), done
 11. WF-53: a new worktree is ready for the checks (placed 2026-12-30, because its stopgap `frontend-install` keeps the frontend
-    checks of utopia-game from using the `paths` of WF-57 one by one)
+    checks of utopia-game from using the `paths` of WF-57 one by one), done
 12. WF-59: numbers for coupling and cohesion (placed 2026-12-30, before WF-58, which needs the same dependencies from the
     code, and before utopia-game changes its architecture)
 13. WF-58: diagrams of what a ticket changes in the architecture (placed 2026-12-30, before WF-54, because WF-32 showed a
@@ -1925,8 +1925,9 @@ the close need no plugin, and the 2.x plugin, whose agents have the same names, 
 **Known limit:** the plugin's agents could not edit files, since they had no tool for it. Now their prompts say so, which is an
 instruction and not a barrier. Running them as factory workers would bring the barrier back.
 
-**Comes from claude-workflow:** WF-53, which was being built there when the repos were split. Merge its branch here after its
-close; a cherry-pick changes the commits by which `factory close` finds the build. The release number of WF-64 follows it.
+**From claude-workflow:** WF-53, which was being built there when the repos were split, is merged here with its commits, by which
+`factory close` finds the build. Its offer of a setup script in `/wf-init` is left out of `factory init`: the script and the key
+`setup` are written by hand. Both tickets are in 0.18.0.
 
 **The steps:**
 1. Move `phiwer/scripts` and `phiwer/references` into `factory/`, and give the install its new URL.
