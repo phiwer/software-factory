@@ -335,13 +335,15 @@ packs.
 - **The domain may use JPA and Spring annotations,** in every project with the DDD profile (decided by the user 2026-12-30). The
   domain classes can be the JPA entities, so there is no second copy of them in infrastructure. This replaces the named setting
   for frameworks that was agreed earlier the same day.
+- **Spring Data is wrapped** (decided by the user 2026-12-30). A repository in the domain is a plain interface with only the
+  methods that the domain needs. A class in infrastructure implements it, and uses an interface there that extends
+  `JpaRepository`. So no caller gets `deleteAll` or `findAll` for free. Three rules follow: the domain uses only annotations of
+  Spring and JPA and no other type of theirs; an interface that extends `JpaRepository` is in infrastructure; and it is not public.
 - **The DDD profile starts in a real project.** TB-2 in trackerbench writes the layer tests, with the package names and the
   settings in a file of their own. This ticket then moves the tests into the library, already tried on a real project, and
   trackerbench uses them from there.
 
 **To settle:**
-- Whether the domain of the DDD profile may use more of Spring than its annotations, such as a repository interface that extends
-  Spring Data's `JpaRepository`. TB-2 meets this first.
 - Where the library lives: in this repo, or in one of its own, and where it is published. This repo is public, so a rule that
   comes from a private project is written anew, with its own examples.
 - How a test in the library reads the project's package names, and what a rule does that selects no class. ArchUnit fails it
