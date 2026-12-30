@@ -153,7 +153,7 @@ How to behave:
   to it. If there is none, say so briefly and move on.
 - **Don't guess about the system.** Dispatch researchers rather than reading code in depth here.
 
-**Dispatch researchers early** (`phiwer:researcher`), one question per area (current flow,
+**Dispatch researchers early** (a fresh subagent that reads `{SKILL_DIR}/../../../factory/references/researcher.md` and follows it), one question per area (current flow,
 modules involved, existing similar features), all in one message so they run in parallel, and
 in the background when the dispatch tool offers it (`run_in_background`), so the code is mapped
 while the user answers. The brief has exactly these three fields, nothing else:
@@ -250,7 +250,7 @@ Without a roadmap, the tasks stay in the doc only. Set the doc's `status: conclu
    file's `tokenUsage` object already has a key starting with `wf-discover` (the next number
    after the existing ones):
    ```bash
-   TU="{SKILL_DIR}/../../scripts/record-token-usage.py"  # {SKILL_DIR} = the "Base directory for this skill" shown when this skill loaded
+   TU="{SKILL_DIR}/../../../factory/scripts/record-token-usage.py"  # {SKILL_DIR} = the "Base directory for this skill" shown when this skill loaded
    if [ -f "$TU" ]; then
      python3 "$TU" --phase {phase-key} --context "{GIT_MAIN_ROOT}/.claude/workflow/discovery-{slug}.context.json" --ledger-dir "{specDir}/token-ledger" --ticket "discovery-{slug}"
    else

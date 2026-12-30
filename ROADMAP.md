@@ -1899,15 +1899,26 @@ an interactive session is a file of the factory.
 Every phase is to start from a deterministic command, and vendor-neutral files are preferred to Claude-specific ones.
 
 **Found 2026-12-30, what stands in the way:**
-- `factory/defaults/config.json` starts the design session with `/phiwer:wf-design`, so deleting the skill first breaks
-  `factory design`. The close session already works without a skill: `factory/close_session.py` writes
+- `factory/defaults/config.json` started the design session with `/phiwer:wf-design`, so deleting the skill first would have
+  broken `factory design`. The close session already worked without a skill: `factory/close_session.py` writes
   `factory/prompts/closer.md` into a prompt file.
 - The design prompt dispatches `phiwer:researcher`, `phiwer:goldfish` and `phiwer:critic`, and `closer.md` dispatches
   `phiwer:code-reviewer`. These agents come from the plugin.
 - `pyproject.toml` packs four scripts and `jira.md` from `phiwer/`, and `factory/common.py` finds them there in a checkout.
 - The install URL still names claude-workflow, in `factory/common.py`, `factory/README.md`, the README and the docs.
 
-**Proposed, not decided:**
+**Done 2026-12-30, on the branch `wf-64`:** steps 1 to 3 below. `factory design` starts its session as the close does, on Opus.
+It no longer offers to create a Jira ticket, since the ID is needed before the session starts. The researcher, goldfish, critic
+and code reviewer are prompt files in `factory/references/`, which a fresh general-purpose subagent reads. So the design and
+the close need no plugin, and the 2.x plugin, whose agents have the same names, does not get in the way.
+
+**Known limit:** the plugin's agents could not edit files, since they had no tool for it. Now their prompts say so, which is an
+instruction and not a barrier. Running them as factory workers would bring the barrier back.
+
+**Comes from claude-workflow:** WF-53, which was being built there when the repos were split. Merge its branch here after its
+close; a cherry-pick changes the commits by which `factory close` finds the build. The release number of WF-64 follows it.
+
+**Proposed, not decided, from step 4 on:**
 1. Move `phiwer/scripts` and `phiwer/references` into `factory/`, and give the install its new URL.
 2. The prompt of `/wf-design`, with its references, becomes `factory/prompts/designer.md`, started as the close is. The steps
    that find the ticket's home leave it (WF-39).
@@ -1916,7 +1927,7 @@ Every phase is to start from a deterministic command, and vendor-neutral files a
 5. Delete `phiwer/` and `.claude-plugin/`, and what the docs and tests say about them.
 
 **To settle:**
-- Whether goldfish and critic run inside the session or as factory workers. As workers, software can require that they ran.
+- Whether goldfish and critic later run as factory workers instead of inside the session. As workers, software can require that they ran.
 - Whether `/wf-discover` and `/wf-init` are ported before the deletion, or dropped until they are missed.
 - How a small ticket starts, which has no spec (also open in WF-39).
 

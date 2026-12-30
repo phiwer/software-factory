@@ -4,15 +4,12 @@ only judges; code does everything before and after it."""
 import os
 import re
 import shlex
-import shutil
 import sys
 
-from . import against_repo, close, commands, progress, rules, ticket, workflow
-from .common import (HERE, REFERENCES, SCRIPTS, FactoryError, changed_files, commit_paths, current_ref,
-                     default_branch, git, read_text, write_text)
-from .session import foreground, interactive
+from . import against_repo, close, commands, progress, rules, session, ticket, workflow
+from .common import SCRIPTS, FactoryError, changed_files, commit_paths, current_ref, default_branch, git
+from .session import RUNS, foreground, interactive
 
-RUNS = ".factory/runs"
 SHORT = 10
 
 
@@ -78,10 +75,9 @@ def command(config, spec_id, prompt_file):
 
 
 def write_prompt(home, config, spec, report):
-    """Writes prompt.md, the facts and then closer.md, and jira.md beside it. Returns the path of prompt.md
+    """Writes prompt.md, the facts and then closer.md, and the files it names beside it. Returns the path of prompt.md
     relative to the home."""
     folder = f"{RUNS}/{spec['id']}/close"
-    write_text(os.path.join(home, RUNS, ".gitignore"), "*\n")
     jira = f"{folder}/jira.md"
     timeout = sum(check["timeoutSec"] for check in against_repo.all_checks(home, spec)) + 60
     facts = [
@@ -96,20 +92,12 @@ def write_prompt(home, config, spec, report):
         ("Report directory", config["reportDir"]),
         ("Rule files", ", ".join(rules.applying(home)) or "none"),
         ("Scripts", SCRIPTS),
+        ("Reviewer", f"{folder}/code-reviewer.md"),
         ("Jira reference", jira),
         ("Check command", f"factory close --record-only {spec['id']}"),
         ("Check timeout", int(timeout) if timeout == int(timeout) else timeout),
     ]
-    text = "".join(f"{name}: {value}\n" for name, value in facts) + "\n" + \
-        read_text(os.path.join(HERE, "prompts", "closer.md"))
-    prompt = f"{folder}/prompt.md"
-    write_text(os.path.join(home, prompt), text)
-    os.makedirs(os.path.join(home, folder), exist_ok=True)
-    try:
-        shutil.copyfile(os.path.join(REFERENCES, "jira.md"), os.path.join(home, jira))
-    except OSError as exc:
-        raise FactoryError(f"cannot copy {os.path.join(REFERENCES, 'jira.md')}: {exc}")
-    return prompt
+    return session.write_prompt(home, folder, facts, "closer.md", ["jira.md", "code-reviewer.md"])
 
 
 def after_merge(home, spec):

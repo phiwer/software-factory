@@ -5,7 +5,7 @@
   "reportDir": "docs/builds",
   "maxCostUsdPerRun": 25,
   "worktrees": false,
-  "design": {"command": ["claude", "{folders}", "/phiwer:wf-design {ticket} {description}"],
+  "design": {"command": ["claude", "--model", "opus", "{folders}", "Read {prompt_file} and follow it, to design {ticket}."],
              "folder": "--add-dir={folder}"},
   "close": {"command": ["claude", "--model", "sonnet", "Read {prompt_file} and follow it, to close {ticket}."]},
   "roles": {"builder": "opus", "reviewer": "opus"},

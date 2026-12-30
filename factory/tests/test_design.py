@@ -6,21 +6,24 @@ import contextlib
 import io
 import json
 import os
+import re
 import signal
 import sys
 import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.dirname(os.path.dirname(HERE))]
+REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path[:0] = [HERE, REPO]
 
 from factory import cli, design, status, workflow  # noqa: E402
-from factory.common import FactoryError, read_json  # noqa: E402
+from factory.common import FactoryError, git, read_json  # noqa: E402
 from test_factory import DOC, GUARDRAILS, SPEC  # noqa: E402
 from test_ticket import TicketCase, norm  # noqa: E402
 
 SESSION = [sys.executable, os.path.join(HERE, "fake_session.py"), "{ticket}", "/x {ticket} {description}"]
 POSIX = os.name == "posix"
+PROMPT = ".factory/runs/DEMO-1/design/prompt.md"
 
 
 class DesignCase(TicketCase):
@@ -103,12 +106,13 @@ class ConfigTest(DesignCase):
         del config["design"]
         self.write(".factory/config.json", json.dumps(config))
         config = workflow.load_config(self.root)
-        self.assertEqual(design.command(config, "DEMO-1", "fix it"), ["claude", "/phiwer:wf-design DEMO-1 fix it"])
-        self.assertEqual(design.command(config, "demo-1", ""), ["claude", "/phiwer:wf-design DEMO-1"])
+        self.assertEqual(design.command(config, "demo-1", "fix it", PROMPT), [
+            "claude", "--model", "opus", f"Read {PROMPT} and follow it, to design DEMO-1."])
 
     def test_config_placeholders_in_order(self):
-        config = {"design": {"command": ["a {ticket}", " {description} ", "{x}"]}}
-        self.assertEqual(design.command(config, "DEMO-1", "{ticket} {y}"), ["a DEMO-1", "{ticket} {y}", "{x}"])
+        config = {"design": {"command": ["a {ticket}", "{prompt_file}", " {description} ", "{x}"]}}
+        self.assertEqual(design.command(config, "DEMO-1", "{ticket} {prompt_file}", "{description}{ticket}"),
+                         ["a DEMO-1", "{ticket} {prompt_file}{ticket}", "{ticket} {prompt_file}", "{x}"])
 
     def test_config_folders_in_a_code_repo(self):
         config = read_json(os.path.join(self.root, ".factory/config.json"))
@@ -119,9 +123,10 @@ class ConfigTest(DesignCase):
         self.assertEqual(self.session()["argv"], ["DEMO-1", "/x DEMO-1 fix"])
         self.assertNotIn("access", self.err)
         config = {"design": {"command": ["a", "{folders}", "x{folders}", "{ticket}"], "folder": "-d={folder}"}}
-        self.assertEqual(design.command(config, "DEMO-1", "", ("/a", "/b")),
+        self.assertEqual(design.command(config, "DEMO-1", "", PROMPT, ("/a", "/b")),
                          ["a", "-d=/a", "-d=/b", "x{folders}", "DEMO-1"])
-        self.assertEqual(design.command({"design": {"command": ["a", "{folders}"]}}, "DEMO-1", "", ("/a",)), ["a"])
+        self.assertEqual(design.command({"design": {"command": ["a", "{folders}"]}}, "DEMO-1", "", PROMPT, ("/a",)),
+                         ["a"])
 
     def test_config_invalid_design(self):
         for value in ({"command": []}, {"command": "claude"}, {"command": ["claude"], "adapter": "claude"}, {}):
@@ -133,6 +138,52 @@ class ConfigTest(DesignCase):
     def test_config_replaces_the_default_whole(self):
         self.configure(["other", "{ticket}"], commit=False)
         self.assertEqual(workflow.load_config(self.root)["design"], {"command": ["other", "{ticket}"]})
+
+
+class PromptTest(DesignCase):
+    def read_in(self, path):
+        with open(os.path.join(self.home, *path.split("/")), encoding="utf-8") as handle:
+            return handle.read()
+
+    def test_prompt_the_facts_the_description_and_the_text(self):
+        self.configure(SESSION[:2] + ["{prompt_file}"])
+        self.assertEqual(self.design("demo-1", "fix", 'the "$thing"', env={"FAKE_SESSION_SEE": json.dumps([PROMPT])}),
+                         0, self.err)
+        found = self.session()
+        self.assertEqual((found["argv"], found["seen"]), ([PROMPT], {PROMPT: True}))
+        with open(os.path.join(REPO, "factory", "prompts", "designer.md"), encoding="utf-8") as handle:
+            text = handle.read()
+        prompt = self.read_in(PROMPT)
+        self.assertTrue(prompt.endswith(f'\n\nDescription:\nfix the "$thing"\n\n{text}'), prompt[:900])
+        facts = dict(line.split(": ", 1) for line in prompt.split("\n\n", 1)[0].split("\n"))
+        for name in ("Home", "Main checkout"):
+            self.assertSamePath(facts.pop(name), self.home if name == "Home" else self.root)
+        self.assertEqual(facts, {"Ticket": "DEMO-1", "Workspace": "no", "Spec directory": "docs/specs",
+                                 "Rule files": "none", "Scripts": os.path.join(REPO, "factory", "scripts"),
+                                 "References": os.path.dirname(PROMPT)})
+
+    def test_prompt_written_new_each_time_and_ignored_by_git(self):
+        self.assertEqual(self.design("DEMO-1", "first"), 0, self.err)
+        self.write_in(self.home, os.path.dirname(PROMPT) + "/tiers.md", "old")
+        self.assertEqual(self.design("DEMO-1"), 0, self.err)
+        self.assertIn("\nDescription:\nnone\n\n", self.read_in(PROMPT))
+        self.assertNotEqual(self.read_in(os.path.dirname(PROMPT) + "/tiers.md"), "old")
+        self.assertEqual(git(self.home, "status", "--porcelain").stdout, "")
+
+    def test_prompt_every_file_it_names_is_beside_it(self):
+        self.assertEqual(self.design("DEMO-1"), 0, self.err)
+        folder = os.path.join(self.home, *os.path.dirname(PROMPT).split("/"))
+        named = set()
+        for name in os.listdir(folder):
+            with open(os.path.join(folder, name), encoding="utf-8") as handle:
+                text = handle.read()
+            named |= set(re.findall(r"\{References\}/([\w-]+\.md)", text))
+            named |= {f"{role}.md" for role in re.findall(r"^\| `([\w-]+)` \| (?:Opus|Sonnet) \|$", text, re.MULTILINE)}
+            for script in re.findall(r"\{Scripts\}/([\w-]+\.py)", text):
+                self.assertTrue(os.path.isfile(os.path.join(REPO, "factory", "scripts", script)), script)
+            for gone in ("SKILL", "$ARGUMENTS", "/wf-design", "phiwer:"):
+                self.assertNotIn(gone, text, name)
+        self.assertEqual(named, set(os.listdir(folder)) - {"prompt.md"})
 
 
 class ExitTest(DesignCase):

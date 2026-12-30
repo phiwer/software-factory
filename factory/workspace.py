@@ -413,7 +413,8 @@ def design(root, spec_id, description, log, worktree=None):
             if not os.path.lexists(folder):
                 os.makedirs(folder)
                 created.append(folder)
-        code = foreground(designing.command(config, spec_id, description, folders), root)
+        prompt = designing.write_prompt(root, config, spec_id, description)
+        code = foreground(designing.command(config, spec_id, description, prompt, folders), root)
     finally:
         for folder in reversed(created):
             try:

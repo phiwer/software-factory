@@ -24,7 +24,7 @@ from factory import cli, workflow, workspace  # noqa: E402
 from factory.common import FactoryError, guardrails  # noqa: E402
 
 DOCS = ["README.md", "docs/reference.md", "docs/upgrading.md", "factory/README.md",
-        "phiwer/references/guardrails.md"]
+        "factory/references/guardrails.md"]
 UPGRADING = "docs/upgrading.md"
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([^`\s]*)")
@@ -368,8 +368,8 @@ class ValidTest(unittest.TestCase):
         self.assertEqual(sorted(set(schema_keys()) - set(shown)), [])
 
     def test_guardrails_reference_lists_every_config_key(self):
-        shown = first_column(self.doc("phiwer/references/guardrails.md"), "Config")
-        self.assertIsNotNone(shown, "phiwer/references/guardrails.md has no heading that starts with Config")
+        shown = first_column(self.doc("factory/references/guardrails.md"), "Config")
+        self.assertIsNotNone(shown, "factory/references/guardrails.md has no heading that starts with Config")
         self.assertEqual(sorted(set(guardrails_keys()) - set(shown)), [])
 
     def test_helpers_report_each_kind_of_error(self):
@@ -390,7 +390,7 @@ class ValidTest(unittest.TestCase):
         self.assertEqual(len(unknown_commands("```\nfactory check --run X-1\n```\n")), 1)
         self.assertEqual(unknown_commands(
             "`factory status X-1`, `factory\nbuild X-1`, `factory --version`, `factory`, `factory/README.md`,\n"
-            "`cd \"$(factory start DEMO-1)\"`, `factory <command> --help`, /phiwer:wf-design\n"
+            "`cd \"$(factory start DEMO-1)\"`, `factory <command> --help`, /phiwer:wf-init\n"
             "```\nfactory check --run-checks X-1   # --fast is a comment\n"
             "factory eval review --trials 5 \\\n    --baseline x.json\n```\n"), [])
         guard = '```json\n{"version": 1, "checks": [], "%s": ["tests/**"]}\n```\n'

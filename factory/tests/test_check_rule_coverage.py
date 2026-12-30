@@ -1,6 +1,6 @@
 """Tests for check-rule-coverage.py.
 
-Run with: python3 -m unittest discover -s phiwer/scripts/tests
+Run with: python3 -m unittest discover -s factory/tests
 
 Cases run the script as a subprocess in a temporary git repository, from its root. The script's
 file name has a hyphen, so it is loaded with importlib for the direct glob-matcher test.
@@ -16,8 +16,8 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(__file__)
-SCRIPT = os.path.abspath(os.path.join(HERE, "..", "check-rule-coverage.py"))
-GUARDRAILS = os.path.abspath(os.path.join(HERE, "..", "run-guardrails.py"))
+SCRIPT = os.path.abspath(os.path.join(HERE, "..", "scripts", "check-rule-coverage.py"))
+GUARDRAILS = os.path.abspath(os.path.join(HERE, "..", "scripts", "run-guardrails.py"))
 
 
 def _load(name, path):

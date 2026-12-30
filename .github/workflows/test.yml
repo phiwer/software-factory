@@ -30,9 +30,6 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Factory tests
         run: python factory/tests/run_parallel.py
-      - name: Script tests
-        if: ${{ !cancelled() }}
-        run: python -m unittest discover -s phiwer/scripts/tests
       - name: Install the factory
         run: |
           python -m pip install uv

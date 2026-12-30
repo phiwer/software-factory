@@ -17,6 +17,7 @@ The lines above this text are facts that the factory knows; look none of them up
   `CLAUDE.md` beside an `AGENTS.md` does not hold, even when it is in your context.
 - `Scripts`: the folder with the factory's scripts (`record-token-usage.py`, `check-rule-citations.py`,
   `check-rule-coverage.py`).
+- `Reviewer`: the prompt file of the code reviewer, see Step 3.
 - `Jira reference`: how Jira is used, read only when Jira is active.
 - `Check command`: checks the close record and, when it is valid, completes it. It never commits and never
   asks. Run it in `Home` as often as you need.
@@ -73,13 +74,22 @@ holds `None`. No text may be empty or `?`. Add no other `## ` headings.
 
 ## Step 3: After the build
 
+**The code reviewer** is a fresh general-purpose subagent, on Opus, never a project's or a plugin's agent of
+the same name. Start its description with `code-reviewer`, because the token ledger counts by it, and give it
+this brief, with `Commits:` only where this step says so:
+```
+Read {Home}/{Reviewer} and follow it. Your brief:
+Doc: {Spec}
+Change set: <base>..<head>
+Commits: <the listed commits, one per line>
+```
+
 **The build's review.** Look at `review` in the build report's frontmatter.
 - `clean`: nothing to do, and no `build review:` line.
 - `violations`: go through the findings under Review with the user, with your recommendation for each: fix
   now as new commits, or accept with a reason.
-- `none`: the review did not run. Dispatch a fresh `phiwer:code-reviewer` with the spec path and the
-  build's range, and triage its findings the same way. The range is `{base}..{head}` from the report. On a
-  rebased branch (`git merge-base --is-ancestor {head} HEAD` fails) those commits are not in the branch;
+- `none`: the review did not run. Start a code reviewer with the build's range, and triage its
+  findings the same way. The range is `{base}..{head}` from the report. On a rebased branch (`git merge-base --is-ancestor {head} HEAD` fails) those commits are not in the branch;
   use `{merge base with the default branch}..{report commit}`, where the report commit is
   `git log -1 --first-parent --format=%H -- {Build report}`.
 
@@ -89,14 +99,8 @@ For the last two, write what was done with each finding:
 ```
 
 **Commits after the build.** The check command lists the ones that count; fixes from the triage above
-join them. If there are any, dispatch a fresh `phiwer:code-reviewer` with the spec path, their range
-and the list of commits, and triage with the user:
-```
-Doc: {Spec}
-Change set: {oldest}^..{newest}
-Commits: {the listed commits, one per line}
-```
-Fixes are new commits, and the range grows. At most 2 review passes, the second only over the fixes;
+join them. If there are any, start a code reviewer with their range, `{oldest}^..{newest}`, and the list of
+commits, and triage with the user. Fixes are new commits, and the range grows. At most 2 review passes, the second only over the fixes;
 what is left after that is the user's call. Then write, ending at the newest commit that counts:
 ```
 - review {oldest}^..{newest}: <clean, or the findings that are left>
@@ -138,7 +142,7 @@ Write the Retrospective section, at most about 15 lines, each point with its cau
   attempt, runs that were parked or failed.
 - **Review findings** that mattered, and at which stage they could have been caught.
 - **Earlier versions**, if there are any: what the plan of each got wrong, and at which gate of
-  `/wf-design` it could have been caught. Read the last build report of each
+  the design it could have been caught. Read the last build report of each
   (`{Report directory}/{ticket-lower}-v<n>-*.md`, the last by name), and the line
   `Changed from version <n>:` in the spec that followed it. The factory lists their runs and cost itself.
 - **What went well, what to change** in the process.

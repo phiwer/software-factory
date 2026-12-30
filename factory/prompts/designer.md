@@ -1,137 +1,77 @@
----
-name: wf-design
-description: Design-first planning (Elephant-Goldfish). The default entry point for any ticket - one live session co-designs with the user and keeps a spec as the source of truth, while fresh-context subagents research the codebase, test that the spec stands on its own (goldfish), and critique it. Ends with a checked spec that the user approves with `factory approve` and builds with `factory build`. Use when the user wants to plan, design or scope a change, says "let's plan", "design doc", "before we code", resumes a doc in the design directory, or wants to go on after a stopped `factory build` or change an approved spec.
-argument-hint: [TICKET-ID] [what the change should do]
-allowed-tools: Read, Glob, Grep, Bash, Write, Edit, Task, AskUserQuestion, ToolSearch
-model: opus
----
-
-<!--
-Model: Opus, deliberately. Planning is the low-volume, high-judgment side of a ticket; the
-high-volume side (implementation) runs in `factory build`, outside this session. Do not let
-this session run the build: that is how an Opus context ends up paying for diffs and test output.
--->
-
-# Design a change (Elephant-Goldfish)
+You design a change with a person, before any code is written. `factory design` started you in the ticket's
+home, on the ticket's branch. What you make together is the **spec**, which the person then approves with
+`factory approve` and builds with `factory build`.
 
 This session is the **Elephant**: it holds the whole conversation, every argument and every
 decision. That is its strength and its weakness, because anything it knows but the spec does
 not say is invisible to everyone else, including the factory's builders and a future session
 after compaction.
 
-The **spec** (also called the doc below) is the durable state. The **Goldfish** is a subagent that
+The spec (also called the doc below) is the durable state. The **Goldfish** is a subagent that
 sees nothing but the spec and the files it references. If the Goldfish has to guess, the spec has
 a gap.
 
-The goal of this skill is a spec that a stranger could implement from, with the user's judgment
-encoded in it. Code comes after that, from `factory build`.
+The goal is a spec that a stranger could implement from, with the person's judgment encoded in it.
+Do not run the build in this session: its diffs and test output do not belong in this context.
 
-## Input
+## The facts above
 
-$ARGUMENTS
+The lines above this text are facts that the factory knows; look none of them up yourself:
+- `Ticket`: the ticket's ID, `{TICKET}` below. It names the spec, the branch, the ledger row and the
+  commit prefix. `{ticket-lower}` is the ID in lower case, `{prefix}` its part before the first `-`, in
+  lower case (`TRA-1544` → `tra`).
+- `Home`: this folder, `ROOT` below. The spec, the ledger, the reports and the context file are read and
+  written under it.
+- `Main checkout`: the repo's main checkout, `GIT_MAIN_ROOT` below; it may be the same folder.
+- `Workspace`: `yes` when `ROOT` is a workspace beside the code repos, and the ticket may touch several of
+  them. Then read `{References}/several-repos.md` now and follow it: from here on it leads, and it wins
+  over this file where they differ.
+- `Spec directory`: `{specDir}` below, the folder of the specs.
+- `Rule files`: the project's rule files, comma-separated; `none` means that there is none. A `CLAUDE.md`
+  beside an `AGENTS.md` does not hold, even when it is in your context.
+- `Scripts`: the folder with the factory's scripts, `{Scripts}` below.
+- `References`: the folder with the files that this text sends you to, `{References}` below.
 
-The arguments hold the ticket ID and the user's description of the change, plus any attached
-images. Treat the description as the primary definition of the work. If no ticket ID is given,
-ask for one (it names the doc, the ticket's branch, the ledger row and the commit prefix). When
-`jira.enabled` (Step 0) and no ID is given, do not ask here: Step 2b handles it (create a Jira
-ticket, or ask for a non-Jira ID).
+Under `Description` stands what the person typed after the ID: the primary definition of the work,
+together with any images they attach. `none` means that they typed nothing: go by the spec if there is one,
+else by the ticket's entry in the roadmap or in Jira, else ask what the change should do.
 
-When the arguments hold no description, use the context file's `description` (Step 0), if there is
-one: an earlier session saved it there when it sent the user to `factory design`.
+Paths that are not absolute are relative to `ROOT`.
 
 ## Step 0: Config
 
-Find two folders first:
-- `ROOT`: the session's repo root, `git rev-parse --show-toplevel`. The spec, the ledger, the reports
-  and the context file are read and written under `ROOT`.
-
-  **A workspace.** When `ROOT` has the file `.factory/repos.json`, `ROOT` is a workspace beside the code
-  repos, and the ticket may touch several of them. Read `references/several-repos.md` now and follow it:
-  from here on it leads, and it wins over this file where they differ.
-- `GIT_MAIN_ROOT`: the main checkout, the parent folder of
-  `git rev-parse --path-format=absolute --git-common-dir`. It is used only to read the config below,
-  which a worktree lacks, because `.claude/workflow/` is git-ignored. If reading it there is refused,
-  tell the user to add the main checkout with `/add-dir {GIT_MAIN_ROOT}`.
-
-Read `{GIT_MAIN_ROOT}/.claude/workflow/project-config.json` (defaults if absent):
-- `specDir` = `docs/specs`
+Read `{GIT_MAIN_ROOT}/.claude/workflow/project-config.json` (defaults if absent). If reading it there is
+refused, tell the user to add the main checkout with `/add-dir {GIT_MAIN_ROOT}`.
 - `lensFile` = unset. Optional: a path from the repo root to the project's own critic lenses, see
   Step 5.
 - `roadmapFile` = unset. Optional: a file in the repo that tracks tickets, for projects without
-  an issue tracker. Unset means no roadmap is read.
+  an issue tracker. Unset means no roadmap is read. If the file has an entry for the ticket, it
+  supplements the description and never overrides it.
 - `jira` = unset. When `jira.enabled` is true, Steps 2b-7 have Jira branches. Each one first
-  checks `jira.enabled` and that the ticket's context `jira` object has neither `noIssue` nor `disabled`; if the check fails, behave exactly as without Jira. Every
-  Jira branch follows `{SKILL_DIR}/../../references/jira.md` (read it once, when the first Jira
-  branch runs): sections `Tool loading`, `Failure policy`, `Transition by name`, `Comments`,
-  `Milestone keys`, `Ticket state`. Only this session calls Jira; subagents never do.
-- `discoveryDir` = `docs/discovery`. Where `/wf-discover` keeps discoveries (one folder per
-  feature slug, with dated snapshots); read only, see Step 1.
+  checks `jira.enabled` and that the ticket's context `jira` object has neither `noIssue` nor `disabled`;
+  if the check fails, behave exactly as without Jira. Every Jira branch follows `{References}/jira.md`
+  (read it once, when the first Jira branch runs): sections `Tool loading`, `Failure policy`,
+  `Transition by name`, `Comments`, `Milestone keys`, `Ticket state`. Only this session calls Jira;
+  subagents never do.
+- `discoveryDir` = `docs/discovery`. Where discoveries are kept (one folder per feature slug, with
+  dated snapshots); read only, see Step 1.
 
-If `designTemplate` is still set, say in one line that it was retired in 3.0.0 and that `/wf-init`
-in upgrade mode moves its questions to a lens file. Otherwise ignore it.
+Its `specDir` does not count here: the factory's `Spec directory` does.
 
 The context file is `{ROOT}/.claude/workflow/{TICKET}-context.json`.
 
-**Spec layout.** Specs are grouped by ticket prefix, so each team's specs share a folder:
-`{prefix}` is the ticket ID's part before the first `-`, lowercased (`TRA-1544` → `tra`), and the
+**Spec layout.** Specs are grouped by ticket prefix, so each team's specs share a folder: the
 spec is `{specDir}/{prefix}/{ticket-lower}-{short-name}.v1.md`. Beside it, later, are its approval
 (`<spec without .md>.approval.json`, written by `factory approve`) and its close record
 (`<spec without .md>.close.md`). A spec has no status: it is approved when its approval file exists.
 The token ledger is one file per ticket, `{specDir}/token-ledger/{TICKET}.csv`, so parallel
 branches never edit the same file.
 
-**Old-format docs.** Versions before 3.0.0 wrote design docs in another format (`status:` in the
+**Old-format docs.** Before the factory, design docs had another format (`status:` in the
 frontmatter, an Implementation table, As-built). They are in
 `{specDir}/{prefix}/{ticket-lower}-*.md` (names without `.v<n>.md` and without `.close.md`) or in
 `{legacyDocDir}/{ticket-lower}-*.md`, where `{legacyDocDir}` is the config's `designDir` if set,
 else `docs/design`. A file there without `spec_format:` is old format.
-
-**The factory (medium and large only).** Check it as soon as the tier is known: right after Step 2
-confirms it and before Step 2b, or at once when Step 1 finds a spec without a close record.
-
-1. Run `factory --version`. It prints `factory <x.y.z> (<commit>), spec format <n>`, and more.
-   - Command missing: print the install lines and stop:
-     `uv tool install git+https://github.com/phiwer/claude-workflow`, and `uv tool update-shell` if
-     uv warns about the `PATH`.
-   - Version below 0.14.0: print `uv tool upgrade phiwer-factory` and stop.
-   - A spec format other than 1: say that this skill was written for format 1, and go on with what
-     `factory template` prints.
-2. **Same `specDir`.** The factory reads `specDir` from `.factory/config.json` (default
-   `docs/specs`), not from `project-config.json`. If it differs from the `specDir` above, stop and
-   offer to write `.factory/config.json` as `{"version": 1, "specDir": "<the skills' specDir>"}`,
-   or to add the key to the existing file. The user commits it at once, before the ticket's home is
-   made: `factory start` refuses an uncommitted `.factory/config.json`. Switching this checkout to the
-   ticket's branch needs a tree without uncommitted files, and a new worktree would not have the file.
-   The build also refuses an uncommitted file that is not design output. Go on once it is committed.
-
-**The ticket's home (medium and large only).** A ticket is designed, approved, built and closed on its
-own branch (`{ticket-lower}`, from version 2 on `{ticket-lower}-v<n>`), in the checkout that has that
-branch: the **home**. By default that is the developer's own checkout; a worktree of its own only on
-request. Go there once the tier is confirmed and the factory is checked (Step 2), and at once on resume
-(Step 1). If the ticket ID only comes from Step 2b, go there right after Step 2b.
-1. Run `factory start {TICKET}`, or `factory start --worktree {TICKET}` when the user asked for a
-   folder of its own (to work on two tickets side by side). It prints the home's path on standard
-   output. When the ticket has no home yet, it switches the checkout it runs in, `ROOT`, to the
-   ticket's branch, or, with `--worktree` or `"worktrees": true` in `.factory/config.json`, creates a
-   worktree beside the main checkout on it. A new branch starts at the default branch. The switch needs
-   a tree without changed, staged or untracked files that git does not ignore. A ticket that has a home
-   stays there, whatever the option. On exit 2, show its message (it lists the files that stop a
-   switch, and the ways out) and stop.
-2. Compare the path with `ROOT`, both through `cd "<dir>" && pwd -P`.
-   - The same: go on here. `ROOT` may just have been switched to the ticket's branch, so its files can
-     differ from what you read before: read again what you need.
-   - Different: write the context file in the home, `{home}/.claude/workflow/{TICKET}-context.json`,
-     as in Step 3 (with the tier, and the Jira state if Step 2b ran; keep the keys of a file that is
-     there already). If the arguments hold a description, save it there too, under the key
-     `description`, as a JSON string; it replaces one that is there already. Without one, leave the
-     keys as they are, so an earlier `description` is kept. Tell the user to end this session and run
-     `factory design {TICKET}` in a terminal, in any folder of the repo (no `cd` needed). It starts
-     a new session in the home, which goes on from the context file and its description. If images
-     were attached, tell them to attach those again in the new session, because they are not saved.
-     Then stop: this session writes nothing more.
-
-If `roadmapFile` is set, the file exists and it has an entry for the ticket, use it to supplement (never
-override) the user's description.
 
 ## Step 1: Resume or start
 
@@ -140,11 +80,8 @@ Find the spec with the glob `{specDir}/{prefix}/{ticket-lower}-*.v*.md`, without
 information.
 
 - **A spec exists and has a close record** (`<spec without .md>.close.md`): say that the ticket is closed.
-- **A spec exists without a close record.** Check the factory and go to the ticket's home (Step 0).
-  When the home is `ROOT`, find the spec again with the glob above: `factory start` may have switched
-  `ROOT` to a branch with another version of it. If no spec is left without a close record, go by the
-  case that fits now. Then run `factory status {TICKET}` in `ROOT`. It changes nothing. Go by its exit
-  code and by what it prints; the first of these that applies decides:
+- **A spec exists without a close record.** Run `factory status {TICKET}` in `ROOT`. It changes nothing.
+  Go by its exit code and by what it prints; the first of these that applies decides:
   1. It exits with 2. If the spec has no approval file and the message is about the spec itself, the
      spec is half written: resume the design (below). If it has one and does not parse, see "The
      approved text was changed" below. Any other message, such as an unreadable build report: show it
@@ -153,16 +90,16 @@ information.
   3. A newer version or build is on another branch: tell the user which branch, or which worktree has it
      (`git worktree list`), and stop.
   4. The branch is for a version that is not written yet, or the build stopped (it prints the ways on):
-     read `references/stopped-build.md` and follow it.
+     read `{References}/stopped-build.md` and follow it.
   5. The spec has an approval file, but its text is another one than was approved: see "The approved text
      was changed" below.
-  6. The commits do not fit this version: read `references/stopped-build.md` and follow it.
+  6. The commits do not fit this version: read `{References}/stopped-build.md` and follow it.
   7. A build of this text passed: point at `factory close {TICKET}`, in a terminal. If the report could not be committed,
      give the build command that it prints instead.
   8. Not approved, and there is no approval file: resume the design (below).
   9. Approved and not started: give the build command that it prints, with the files to commit or put
      away first if it names any. If the user wants to change the approved plan, read
-     `references/stopped-build.md` and go to "Write the new version" there.
+     `{References}/stopped-build.md` and go to "Write the new version" there.
 
   **Resume the design.** Read the spec and the files it references, then tell the user in a few
   sentences where things stand: which gates are met, what is open. Continue from there. If every gate
@@ -176,25 +113,20 @@ information.
   - *Keep the changed text as the next version.* Copy it to the next version's file name, and set
     `version` and the line `Changed from version <n>:` there. Restore the approved text as above, if git
     has it. Then run `factory status {TICKET}` again. If it says that a new version needs another branch
-    or a clean tree, follow "Correct the plan" in `references/stopped-build.md`; else go to "Write the
+    or a clean tree, follow "Correct the plan" in `{References}/stopped-build.md`; else go to "Write the
     new version" there.
-- **No new-format spec here, but one on another branch.** A spec lives on the ticket's branch, in its
-  home, so look there before the next two cases. Run
+- **No new-format spec here, but one on another branch.** Look before the next two cases. Run
   `git log -1 --branches --remotes --not HEAD --format=%h -- '{specDir}/{prefix}/{ticket-lower}-*.v*.md'`.
   If it prints a commit, check that `git ls-tree -r --name-only <commit> -- {specDir}/{prefix}/` lists the
-  spec. If so, check the factory and go to the ticket's home (Step 0). When the home is another folder, that
-  sends the user there. When the home is `ROOT`, `factory start` may just have switched `ROOT` to the branch
-  with the spec: find the spec again with the glob above. If it is there now, go on with "A spec exists
-  without a close record" (or "has a close record"), without running `factory start` again. If it is still
-  not there, list the commit's branches with `git branch -a --contains <commit>`, tell the user which branch
-  has the spec, and stop. If `ls-tree` does not list it, the spec was removed there after
-  its close: say so and stop. Do not start a second spec.
+  spec. If it does, list the commit's branches with `git branch -a --contains <commit>`, tell the user which
+  branch has the spec, and stop. If it does not, the spec was removed there after its close: say so and
+  stop. Do not start a second spec.
 - **Only an old-format doc exists** (see Step 0). Tell the user, read it as input, like a
   discovery, and go on with Step 2 to write a new-format spec. Ask the user before deleting the old
   file.
-- **Nothing exists on any branch:** start at Step 2. If the context file has a `tier` already (a
-  session before this one went to the home), the tier is confirmed: check the factory and go on with
-  Step 2b, or with Step 3 when Step 2b ran then (the context file has a `jira` object).
+- **Nothing exists on any branch:** start at Step 2. If the context file has a `tier` already, an earlier
+  session confirmed it: go on with Step 2b, or with Step 3 when Step 2b ran then (the context file has a
+  `jira` object).
 
 **Discovery input.** Before proposing a tier for a new doc: if the description or the ticket's
 roadmap entry references a path under `{discoveryDir}`, read that discovery's latest snapshot
@@ -205,19 +137,18 @@ code still wins on how the system works. List the snapshot's path in the doc's C
 
 ## Step 2: Propose a tier
 
-Read `references/tiers.md`. Propose small, medium or large with a one-line reason and let the
+Read `{References}/tiers.md`. Propose small, medium or large with a one-line reason and let the
 user confirm or override (AskUserQuestion). The user decides. Don't run large-tier ceremony on
 small work; that is how a process gets abandoned.
 
-For **medium** and **large**: check the factory now (Step 0), go to the ticket's home (Step 0), then go
-on with Step 2b.
+For **medium** and **large**: go on with Step 2b.
 
 For **small**: no doc. Run Step 2b first if `jira.enabled`. State the files you intend to touch
 and why (if Jira is active, also post a one-line comment on what will change; see Comments in
 `jira.md`), then implement
 directly in this session, following the project's rules (`AGENTS.md`, or `CLAUDE.md` where that
-folder has no `AGENTS.md`, and `.claude/rules/`), with tests. Stop using this
-skill's remaining steps. If Jira is active, finish by commenting a short summary (`Design:`
+folder has no `AGENTS.md`, and `.claude/rules/`), with tests. The change is made here, on the ticket's
+branch; the user commits and merges it. Leave out the remaining steps. If Jira is active, finish by commenting a short summary (`Design:`
 label, 2 lines at most) and transitioning to `statuses.inReview` (no `factory close` runs for small tickets); Jira
 state is session-only, nothing is written to a context file. Escalate to medium if the change
 turns out bigger than it looked.
@@ -228,19 +159,14 @@ Only if `jira.enabled` (Step 0). Runs for every tier, once the tier is confirmed
 (`Tool loading` in `jira.md`). Jira state (`commented`, `noIssue`, `skipped`, `disabled`,
 `statuses`) is held in memory until Step 3 writes it into the context file's `jira` object.
 
-- **Key given**: check the shape `^[A-Z][A-Z0-9]+-\d+$`, then `getIssue`. A lookup miss (see
-  `Operations`) asks the user: retype the key, or continue without Jira (`noIssue: true`, skip
-  the rest of this step and all later Jira branches).
-- **No key**: ask (AskUserQuestion) "Create a Jira ticket for this?". Yes: draft a one-line
-  imperative title and a description (problem, intended outcome, tier) from the user's
-  description, show it, and `createIssue` in `jira.projectKey` with `jira.issueType` on
-  confirmation. The new key is the TICKET. No: ask for a ticket ID as usual and set
-  `noIssue: true`.
-- **Key given and fetched**: compare the issue's title and description with what the user said
+- Check the shape of the ID, `^[A-Z][A-Z0-9]+-\d+$`, then `getIssue`. A lookup miss (see `Operations`)
+  means that the ticket has no Jira issue, or that the ID was mistyped. Ask the user (AskUserQuestion):
+  - *Go on without Jira*: set `noIssue: true`, and skip the rest of this step and all later Jira branches.
+  - *The ID is wrong*: stop. The ID names the branch that this session runs on, so the user starts again
+    with `factory design <the right ID>`.
+- **Fetched**: compare the issue's title and description with what the user said
   and what is already known. If vague or contradicting, propose a refresh per "Refreshing an
-  existing ticket" in `jira.md` (key `description-updated-start`). A ticket created above is
-  already written from the full description; do not refresh it.
-- From here on, TICKET is the Jira key when one was created or given.
+  existing ticket" in `jira.md` (key `description-updated-start`).
 - Transition to `statuses.inProgress` (`Transition by name`) and post `started` ("Design started:
   the problem in a sentence, and the tier"), unless `started` is already in `jira.commented`.
 
@@ -265,23 +191,13 @@ For medium and large:
    The `jira` object is written only when `jira.enabled`; fill it from the Jira state held in
    memory since Step 2b (`commented` includes `started` and any `description-updated-start`;
    `statuses` only if an override was saved). See `Ticket state` in `jira.md`.
-2. Check that the home has the factory's files in `HEAD`, both, always. A branch that existed before
-   (on `origin`, for example) may lack commits that the main checkout has:
-   - `git cat-file -e HEAD:.factory/guardrails.json` succeeds.
-   - The `specDir` in `git show HEAD:.factory/config.json` is the `specDir` of Step 0. Without the file or
-     the key it is `docs/specs`. Check this also when Step 0's `specDir` is `docs/specs`: the branch may
-     still have an older config that names another one.
-
-   If one fails, ask the user which branch has the file (usually the default branch), and look for its
-   commit with `git log -1 --format='%h %s' HEAD..<that branch> -- <file>` in `ROOT`:
-   - There is one: tell the user that this commit is not on the ticket's branch, and offer to run
-     `git merge <that branch>` in `ROOT`, which also brings that branch's other commits.
-   - There is none for `.factory/guardrails.json`: go on; Step 4 offers to write it.
-   - There is none for `.factory/config.json`: offer to write it in `ROOT` as in Step 0, for the user
-     to commit there.
-
-   Do not write the spec before the `.factory/config.json` in `HEAD` is right: being right only in the
-   working tree is not enough, because the build refuses an uncommitted config.
+2. Check that the home has the project's checks in `HEAD`:
+   `git cat-file -e HEAD:.factory/guardrails.json` succeeds. A branch that existed before may lack a commit
+   that the default branch has. If it fails, look for that commit with
+   `git log -1 --format='%h %s' HEAD..<default branch> -- .factory/guardrails.json`:
+   - There is one: tell the user that it is not on the ticket's branch, and offer to run
+     `git merge <default branch>` in `ROOT`, which also brings that branch's other commits.
+   - There is none: go on; Step 4 offers to write the file.
 3. Run `factory template` and read all of it, once: its questions and "How to write it" are the
    rules of the format. Create `{specDir}/{prefix}/{ticket-lower}-{short-name}.v1.md` from the
    template inside its one fence of four backticks marked `markdown`, without the comments and with
@@ -344,7 +260,7 @@ the user pushes the branch to share a draft.
 
 ## Step 4: Plan toward the gates
 
-Read `references/gates.md`. The gates are exit criteria, not a script: work on them in
+Read `{References}/gates.md`. The gates are exit criteria, not a script: work on them in
 whatever order the conversation goes, and keep the checklist in the doc current. Approval
 comes only when every gate for the tier is met.
 
@@ -412,7 +328,21 @@ without polling.
 ## Step 5: Dispatch subagents
 
 Subagent reports land back in this context, so keep briefs precise and demand compact output.
-The plugin ships these agents as `phiwer:researcher`, `phiwer:goldfish`, `phiwer:critic`.
+Each has a prompt file of the factory. Start a fresh general-purpose subagent, never a project's or a
+plugin's agent of the same name, with this line first and the brief of its role after it:
+
+```
+Read {ROOT}/{References}/<role>.md and follow it. Your brief:
+```
+
+| Role | Model |
+|---|---|
+| `researcher` | Sonnet |
+| `goldfish` | Sonnet |
+| `critic` | Opus |
+
+Start the subagent's description with the role, for example `goldfish: round 1`, because the token ledger
+counts by it. All three only read; do not let one change a file.
 
 **researcher**: for questions about the existing system or external facts. For a
 domain-specific question, a project agent from `.claude/agents/` (e.g. a DDD or security
@@ -428,7 +358,7 @@ Parallelize independent questions. Merge what comes back into the doc's Context 
 Assumptions with file references, rather than leaving it only in the conversation.
 
 **goldfish**: tests whether the doc stands alone. Pass it **only the doc path**, never a
-summary, explanation or extra context. Anything you add is the Elephant's memory leaking in,
+summary, explanation or extra context beside the line above. Anything you add is the Elephant's memory leaking in,
 and it defeats the test.
 
 ```
@@ -438,7 +368,7 @@ Doc: {doc path}
 **critic**: finds what the design missed. Again, pass only the doc path. Required for large,
 optional for medium.
 
-**Lens critics (medium and large, opt-in).** Read `references/critic-lenses.md` and, if `lensFile`
+**Lens critics (medium and large, opt-in).** Read `{References}/critic-lenses.md` and, if `lensFile`
 is set, that file too. If `lensFile` does not exist, say so and use the bundled lenses.
 
 - Bundled lenses: if the design has risks that match, propose up to two.
@@ -467,7 +397,7 @@ call Jira; post from the verdict they report.
 Run the goldfish first; there is no point critiquing a doc that cannot be understood. Loop:
 fix the doc, spawn a *new* goldfish or critic (never reuse one; it is no longer a goldfish),
 and stop when the goldfish's guess-list is empty or trivial and the critics return no blocker
-or major findings. A second critic round reruns only the critics that found blockers or majors. **Respect the round caps in `references/tiers.md`**: when a cap is hit, stop
+or major findings. A second critic round reruns only the critics that found blockers or majors. **Respect the round caps in `{References}/tiers.md`**: when a cap is hit, stop
 and hand the residue to the user instead of looping again.
 
 ## Step 6: Triage findings with the user
@@ -517,12 +447,7 @@ to match the approved scope (`jira.md` "Refreshing an existing ticket", key
 1. Record token usage. Use phase key `wf-design`, or `wf-design-s2`, `-s3`… if the context
    file's `tokenUsage` already has a `wf-design*` entry (resumed planning):
    ```bash
-   TU="{SKILL_DIR}/../../scripts/record-token-usage.py"  # {SKILL_DIR} = the "Base directory for this skill" shown when this skill loaded
-   if [ -f "$TU" ]; then
-     python3 "$TU" --phase {phase-key} --context "{ROOT}/.claude/workflow/{TICKET}-context.json" --ledger-dir "{ROOT}/{specDir}/token-ledger" --ticket "{TICKET}"
-   else
-     echo "token-usage: script not found, skipping (best-effort)"
-   fi
+   python3 "{Scripts}/record-token-usage.py" --phase {phase-key} --context "{ROOT}/.claude/workflow/{TICKET}-context.json" --ledger-dir "{ROOT}/{specDir}/token-ledger" --ticket "{TICKET}"
    ```
    Also do this, and commit the draft, before suggesting the user continue planning in a fresh
    session, which they start with `factory design {TICKET}` in a terminal.

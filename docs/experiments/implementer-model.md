@@ -74,7 +74,7 @@ To backfill a session recorded before the detail columns existed (transcripts ar
 after about a month, so do it soon):
 
 ```bash
-python3 phiwer/scripts/record-token-usage.py --mode detail --session <session-id> \
+python3 factory/scripts/record-token-usage.py --mode detail --session <session-id> \
   --phase wf-build --ticket <TICKET> --context unused --ledger-dir <specDir>/token-ledger
 ```
 

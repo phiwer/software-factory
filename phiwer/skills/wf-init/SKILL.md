@@ -57,7 +57,7 @@ only the keys named there, each with the user's consent.
 Run `factory --version`. It prints `factory <x.y.z> (<commit>), spec format <n>`, and more. Version
 0.14.0 or later is needed.
 - **Command missing:** print the install lines, `uv tool install
-  git+https://github.com/phiwer/claude-workflow`, and `uv tool update-shell` if uv warns about the
+  git+https://github.com/phiwer/software-factory`, and `uv tool update-shell` if uv warns about the
   `PATH`. In `upgradeOnly` mode, stop here, before anything has changed. In the other modes go on,
   and repeat the lines in Step 7: `/wf-design` needs the factory for medium and large tickets.
 - **Version below 0.14.0:** print `uv tool upgrade phiwer-factory` and stop, in every mode.
@@ -312,7 +312,7 @@ draft the file in the form above, and write it once the user agrees. On no, omit
 
 Then ask about guardrails (in `upgradeOnly` mode, Step 4U decides whether to ask). Guardrails are
 deterministic checks that `factory build` runs on every chunk before it commits; the rules are in
-`{SKILL_DIR}/../../references/guardrails.md` (read it first if the user says yes).
+`{SKILL_DIR}/../../../factory/references/guardrails.md` (read it first if the user says yes).
 
 If `.factory/guardrails.json` already exists, do not ask: say it exists, leave it untouched, count its
 `checks` for Step 7, and if it is not in `HEAD`
@@ -383,7 +383,7 @@ Set `localOnly` to `true` or `false`. Do not store it in `project-config.json`.
 #### Step 4J: Jira (last question of Step 4)
 
 Lets the workflow talk to Jira through an MCP server the project chooses. The shared rules, the
-`jira` config schema and the seven operations are in `{SKILL_DIR}/../../references/jira.md`
+`jira` config schema and the seven operations are in `{SKILL_DIR}/../../../factory/references/jira.md`
 (sections `Config schema`, `Operations`, `Tool loading`); read it first. Each question below is
 its own AskUserQuestion call.
 
@@ -632,7 +632,7 @@ Otherwise display:
 - Lens file: {lensFile, or "none (bundled lenses only)"}
 - Roadmap file: {roadmapFile, or "none"}
 - Jira: {enabled via {mcpServer}, project {projectKey} | disabled | not used}
-- Factory: {version | not installed: `uv tool install git+https://github.com/phiwer/claude-workflow`}
+- Factory: {version | not installed: `uv tool install git+https://github.com/phiwer/software-factory`}
 - Guardrails: {configured (.factory/guardrails.json, {N} checks; commit it before a build) | not configured: `factory build` refuses until it is committed}
 - Token ledger: {specDir}/token-ledger/{TICKET}.csv (created on the first /wf-design — commit it like
   any other file; it's the only durable, structured, cross-feature record of what each phase

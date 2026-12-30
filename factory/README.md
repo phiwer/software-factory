@@ -6,7 +6,7 @@ vendor's.
 
 | To do | Command |
 |---|---|
-| Install | `uv tool install git+https://github.com/phiwer/claude-workflow` |
+| Install | `uv tool install git+https://github.com/phiwer/software-factory` |
 | Put uv's tools on the `PATH`, once, if uv warns about it | `uv tool update-shell` |
 | Update | `uv tool upgrade phiwer-factory` |
 | Remove | `uv tool uninstall phiwer-factory` |
@@ -236,7 +236,7 @@ exits with 0.
 
 ## From spec to build
 
-1. **Write** a spec, see [the input](#1-input-the-spec). `/wf-design` writes this format.
+1. **Write** a spec, see [the input](#1-input-the-spec). The session of `factory design` writes this format.
 2. **Approve** it. `approve` compares the spec with the repo: do the listed files exist, is every
    mention of a removed or changed name covered, do the checks for new behaviour fail now and do all
    others pass? It asks before it runs the spec's own commands and again before it approves. Each check's
@@ -283,11 +283,9 @@ exits with 0.
 5. **Merge** the branch as you always do. A rebase between the build and the close is fine; a squash is not,
    because `factory close` finds the build by its commits. Then run the clean-up that `close` printed.
 
-**With `/wf-design`.** `factory design DEMO-1 [description]` runs `factory start`, then opens the
-`/wf-design` session in the ticket's home, with your description. `/wf-design` started by hand runs
-`factory start` itself: when the home is the checkout of its session, it goes on there; when it is a
-worktree, it sends you to `factory design DEMO-1`, which goes on in the worktree with the description you
-gave it (attach any images again there). `/wf-design` commits each draft in the home (`DEMO-1 Draft
+**The design session.** `factory design DEMO-1 [description]` runs `factory start`, writes the session's prompt
+with your description in it, and opens the session in the ticket's home. Attach images in the session. It
+commits each draft in the home (`DEMO-1 Draft
 version 1`) and never pushes: push the branch to share a draft. It runs `factory view` when you ask it to
 open the spec, and `factory check --run-checks` before it asks whether you agree. It prints `factory
 approve` and `factory build` and runs neither.
@@ -544,7 +542,7 @@ check and neither read nor write the file, and the proof of new checks always ru
 
 When to give a check `paths`, and the rule that a check with `paths` neither needs files that another check
 makes nor makes files that another check needs, is in
-[the guardrails reference](../phiwer/references/guardrails.md#in-a-build).
+[the guardrails reference](references/guardrails.md#in-a-build).
 
 ### After a stopped build
 
@@ -558,7 +556,7 @@ files and the stashes. If another branch has a newer version or a newer build, i
 | The code | Fix it in the files that the chunk lists, then build again. When every chunk is committed, for example after a failed `verify`, commit the fix and build: that goes straight to `verify`. |
 | The plan | Run the printed git commands, then write version 2 in the home. |
 
-`/phiwer:wf-design DEMO-1` helps you choose: it runs `factory status`, reads the build report, says what failed
+`factory design DEMO-1` helps you choose: its session runs `factory status`, reads the build report, says what failed
 and recommends a way on. For the first two it prints the command and ends. For the third it runs the printed git
 commands once you agree, writes version 2, and goes through the design gates that the change touches.
 `factory close` closes the highest version, the close session names the earlier ones in the close record, and
@@ -737,7 +735,7 @@ A step may have a `title`, which a build prints in place of its `id`; the defaul
 one, such as `Checking the starting point` for `preflight`. On a `forEach` group it has no effect.
 
 Paths are relative to the workflow file. The checks themselves are in `.factory/guardrails.json`,
-see [the guardrails reference](../phiwer/references/guardrails.md); a build needs that file committed.
+see [the guardrails reference](references/guardrails.md); a build needs that file committed.
 
 ### 3. Workers
 
@@ -761,8 +759,11 @@ Built-in defaults, overlaid by `.factory/config.json`. `roles` maps a role to a 
   the current folder. `other-cli` is a placeholder; no second vendor has been tried yet.
 
 `design` is the interactive session that `factory design` starts in the ticket's home, sharing the
-terminal. Its `command` is an argv, not a shell string. `{ticket}` becomes the ID in upper case and
-`{description}` the description's words joined by single spaces; an argument with `{description}` is
+terminal. Its `command` is an argv, not a shell string. `{ticket}` becomes the ID in upper case,
+`{prompt_file}` the path, relative to the home, of the prompt that the factory writes to
+`.factory/runs/<id>/design/prompt.md`: the facts of the ticket, your description, then
+[`prompts/designer.md`](prompts/designer.md), with the files that it names beside it. `{description}` becomes
+the description's words joined by single spaces; an argument with `{description}` is
 stripped of white space around it. `{folders}`, as a whole argument, becomes one argument per folder that
 the session needs in a workspace, each made from `design.folder` with `{folder}` as the folder's absolute
 path; in a code repo it becomes nothing. A project's `design` replaces the default whole, so keep
@@ -771,7 +772,7 @@ path; in a code repo it becomes nothing. A project's `design` replaces the defau
 ```json
 {
   "version": 1,
-  "design": {"command": ["claude", "--model", "opus", "{folders}", "/phiwer:wf-design {ticket} {description}"],
+  "design": {"command": ["claude", "--model", "sonnet", "{folders}", "Read {prompt_file} and follow it, to design {ticket}."],
              "folder": "--add-dir={folder}"}
 }
 ```
@@ -814,7 +815,7 @@ files.
 | `maxCostUsdPerRun` | the cost limit of one build, in USD: once its LLM calls have cost this much, it stops before the next one | `25` |
 | `worktrees` | `true`: a new ticket gets a worktree of its own; `false`: `factory start` switches the checkout it runs in, see [Where a ticket is worked on](#where-a-ticket-is-worked-on) | `false` |
 | `design` | the design session of `factory design`; replaces the default whole | |
-| `design.command` | its argv, with `{ticket}`, `{description}` and `{folders}`, which as a whole argument becomes one argument per folder of the repos in a workspace, and nothing in a code repo | `["claude", "{folders}", "/phiwer:wf-design {ticket} {description}"]` |
+| `design.command` | its argv, with `{ticket}`, `{prompt_file}`, `{description}` and `{folders}`, which as a whole argument becomes one argument per folder of the repos in a workspace, and nothing in a code repo | `["claude", "--model", "opus", "{folders}", "Read {prompt_file} and follow it, to design {ticket}."]` |
 | `design.folder` | one argument of `{folders}`, with `{folder}`, the absolute path of a folder | `--add-dir={folder}` |
 | `close` | the close session of `factory close`; replaces the default whole | |
 | `close.command` | its argv, with `{ticket}` and `{prompt_file}` | `["claude", "--model", "sonnet", "Read {prompt_file} and follow it, to close {ticket}."]` |
@@ -827,9 +828,8 @@ files.
 | `workers.<name>.timeoutSec` | after this many seconds the call is stopped and fails | `3600` for both |
 | `workers.<name>.command` | the argv of a `command` worker, and only there; with `{prompt_file}`, `{schema_file}`, `{output_file}`, `{model}`, `{effort}` and `{access}` | |
 
-So by default the builder and the reviewer run on Opus, the design session on the model that
-`/wf-design` asks for in its first turn and on your own default model after that, and the close session on
-Sonnet. To run the whole design session on one model, set `design.command`, as in the example under
+So by default the builder, the reviewer and the design session run on Opus, and the close session on
+Sonnet. To design with another model, set `design.command`, as in the example under
 [Workers](#3-workers).
 
 ### 4. Output
@@ -903,9 +903,9 @@ and [`prompts/reviewer.md`](prompts/reviewer.md). The specs of the cases need no
 `report.py` writes the output, `evals.py` runs the evals. For the spec: `contract.py` reads it,
 `against_repo.py` compares it with the repo, `approval.py` writes and verifies the approval,
 `progress.py` reads the finished chunks from the commits, `status.py` says where a spec stands and how to go
-on, and `close.py` checks and completes the close record. `design.py` starts the interactive design
-session in the ticket's home, `close_session.py` runs the close around its session and commits the record,
-and `session.py` runs an interactive session there, sharing the terminal. `workspace.py` handles a
+on, and `close.py` checks and completes the close record. `design.py` writes the prompt of the interactive
+design session and starts it in the ticket's home, `close_session.py` runs the close around its session and commits the record,
+and `session.py` writes the prompt file of such a session and runs it there, sharing the terminal. `workspace.py` handles a
 workspace: the list of repos, `repo add`, `design` and `status` for several repos, and the choice of the repo for the
 other commands. `viewer.py` opens a spec for
 `view` and `approve`, with `FACTORY_VIEWER` or the system's program. `commands.py` prints the commands that

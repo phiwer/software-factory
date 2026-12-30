@@ -10,21 +10,15 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# An install has the plugin's scripts and references that it uses beside the code; a checkout has them in
-# the plugin.
 SCRIPTS = os.path.join(HERE, "scripts")
-if not os.path.isdir(SCRIPTS):
-    SCRIPTS = os.path.join(os.path.dirname(HERE), "phiwer", "scripts")
 REFERENCES = os.path.join(HERE, "references")
-if not os.path.isdir(REFERENCES):
-    REFERENCES = os.path.join(os.path.dirname(HERE), "phiwer", "references")
 GUARDRAILS_SCRIPT = os.path.join(SCRIPTS, "run-guardrails.py")
 
 
 def identity():
     """What is running: "0.1.0 (a1b2c3d4e5)", "0.1.0 (checkout)", or just "0.1.0"."""
     from . import __version__
-    if not os.path.isdir(os.path.join(HERE, "scripts")):
+    if os.path.isfile(os.path.join(os.path.dirname(HERE), "pyproject.toml")):
         return f"{__version__} (checkout)"
     try:
         text = importlib.metadata.distribution("phiwer-factory").read_text("direct_url.json")
@@ -41,7 +35,7 @@ class FactoryError(Exception):
 
 
 def load_script(filename):
-    """Import a plugin script whose file name has hyphens."""
+    """Import a script whose file name has hyphens."""
     name = filename[:-3].replace("-", "_")
     spec = importlib.util.spec_from_file_location(name, os.path.join(SCRIPTS, filename))
     module = importlib.util.module_from_spec(spec)
@@ -217,7 +211,7 @@ def refuse_own_repo(root):
         raise FactoryError(
             f"this factory runs from {HERE}, inside the repo it would build, so the build could "
             "change the code that is running. Install it and use that one:\n"
-            "  uv tool install git+https://github.com/phiwer/claude-workflow")
+            "  uv tool install git+https://github.com/phiwer/software-factory")
 
 
 def changed_files(root):

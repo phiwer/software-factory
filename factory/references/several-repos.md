@@ -1,7 +1,8 @@
 # A ticket in several repos
 
-Read this only when Step 0 of the skill sends you here: `ROOT` has the file `.factory/repos.json`, so it is
-a **workspace**. From here on this file leads, and it wins over `SKILL.md` where they differ.
+Read this only when the facts of the design prompt say `Workspace: yes`: `ROOT` has the file
+`.factory/repos.json`, so it is a **workspace**. From here on this file leads, and it wins over the design
+prompt where they differ.
 
 **The rule.** This session never writes, commits or switches a branch in a main checkout of a code repo.
 It reads there. It writes only in the workspace and in a ticket's home, which is a worktree.
@@ -20,15 +21,15 @@ It reads there. It writes only in the workspace and in a ticket's home, which is
 `factory design` gave this session access to each main checkout and to its `.worktrees` folder. Read a
 repo's files with absolute paths, and run git there with `git -C <folder>`.
 
-## What of `SKILL.md` applies
+## What of the design prompt applies
 
-| Part of `SKILL.md` | In a workspace |
+| Part of the design prompt | In a workspace |
 |---|---|
-| Step 0, the factory's version | checked first, once, before anything else |
-| Step 0, config | read per repo with a spec, from its main checkout; when the two `specDir` differ, the person changes and commits it on the repo's default branch, and the session waits |
-| Step 0, the ticket's home; Step 1; Step 2 | replaced by the numbered steps below |
+| The facts | `Spec directory` and `Rule files` are those of the workspace; per repo with a spec, take `specDir` from its `.factory/config.json` (default `docs/specs`) and the rules from step 2 below |
+| Step 0, config | read per repo with a spec, from its main checkout |
+| Step 1; Step 2 | replaced by the numbered steps below |
 | Step 2b and every other Jira part | not done |
-| Step 3, the check of the factory's files in `HEAD` | done in the home, with `git -C "<home>"`; a missing file is written in the home, and the person commits it with the `git -C "<home>" commit` command that the session gives |
+| Step 3, the check of the project's checks in `HEAD` | done in the home, with `git -C "<home>"`; a missing file is written in the home, and the person commits it with the `git -C "<home>" commit` command that the session gives |
 | Steps 3 to 7 | done per repo with a spec, with its home as `ROOT`, in the order of `notes.md`; the approval is asked per spec, and the rounds of goldfish and critic count per spec |
 | Step 8 | the draft commit and the look for other uncommitted files are done in each home, with `git -C "<home>"`; the tokens and the hand-over once, as in step 7 below |
 
@@ -71,8 +72,8 @@ the description or the notes name, at the path given there. Then:
 
 - Run `factory status <ID>` in the workspace. It shows each repo that has a home for the ticket, under
   `== <name>: <home>`. Run `factory status --repo <name> <ID>` in the workspace for each repo that it shows,
-  because only then the exit code tells something. For a repo with a spec, go by Step 1 of `SKILL.md` from
-  its case "A spec exists" on, with the home as `ROOT`; `references/stopped-build.md` applies there too.
+  because only then the exit code tells something. For a repo with a spec, go by Step 1 of the design prompt from
+  its case "A spec exists" on, with the home as `ROOT`; `{References}/stopped-build.md` applies there too.
 - Find the ticket's roadmap entry by its exact ID. Search a `ROADMAP.md` at the root of the workspace, if
   there is one, and the roadmap of each repo of the list: the `roadmapFile` in
   `<main checkout>/.claude/workflow/project-config.json`, a path from the repo's root, else a `ROADMAP.md`
@@ -108,7 +109,7 @@ Before reading in a repo:
 
 ### 3. Design together
 
-The advice of Step 4 of `SKILL.md` on planning, and Step 5's researcher, apply here: one researcher per repo
+The advice of Step 4 of the design prompt on planning, and Step 5's researcher, apply here: one researcher per repo
 and question, with the repo's folder, and the ref to read, as its scope. Gates, `factory check`, goldfish
 and critic come later, for each spec.
 
@@ -137,9 +138,9 @@ says, and changes nothing in the main checkout. Then, per repo:
   worktree on the branch. Never work in the main checkout.
 - **The command is refused, or the home is not on a branch of the ticket**: show the message and go on with
   the other repos. Write what is open as a line in `notes.md`, under Open.
-- Look for a spec of the ticket in the home before writing one (the glob of Step 1 of `SKILL.md`). When there
-  is one, go by Step 1 of `SKILL.md`.
-- Then write it by Steps 3 to 7 of `SKILL.md`, with the home as `ROOT`.
+- Look for a spec of the ticket in the home before writing one (the glob of Step 1 of the design prompt). When there
+  is one, go by Step 1 of the design prompt.
+- Then write it by Steps 3 to 7 of the design prompt, with the home as `ROOT`.
 
 A spec stands alone: it names `notes.md` and the other repos, but repeats what its builder needs.
 - A contract between two repos has the same words in both specs, copied from `notes.md`.
@@ -181,18 +182,13 @@ The person ticks the lines off and commits the ticks in the workspace.
 1. **The context files.** Write `{ROOT}/.claude/workflow/{TICKET}-context.json` in the workspace with
    `featureId`, `tier` (the highest tier of the repos) and `lastPhase` (`wf-design`), keeping its other keys.
    Each home gets its own context file, `<home>/.claude/workflow/{TICKET}-context.json`, as in Step 3 of
-   `SKILL.md`, without tokens, because `factory close` reads it there.
+   the design prompt, without tokens, because `factory close` reads it there.
 2. **The drafts.** In each home, commit the draft and look for other uncommitted files, as in Step 8 of
-   `SKILL.md`, items 2 and 3, with the home as `ROOT` and git as `git -C "<home>" ...`.
+   the design prompt, items 2 and 3, with the home as `ROOT` and git as `git -C "<home>" ...`.
 3. **The tokens.** Run the token script once, in the workspace, with the phase key as in Step 8 of
-   `SKILL.md`:
+   the design prompt:
    ```bash
-   TU="{SKILL_DIR}/../../scripts/record-token-usage.py"
-   if [ -f "$TU" ]; then
-     python3 "$TU" --phase {phase-key} --context "{ROOT}/.claude/workflow/{TICKET}-context.json" --ledger-dir "{ROOT}/<prefix>/<id>" --ticket "{TICKET}"
-   else
-     echo "token-usage: script not found, skipping (best-effort)"
-   fi
+   python3 "{Scripts}/record-token-usage.py" --phase {phase-key} --context "{ROOT}/.claude/workflow/{TICKET}-context.json" --ledger-dir "{ROOT}/<prefix>/<id>" --ticket "{TICKET}"
    ```
    The session does not commit in the workspace: the factory commits the ticket's folder when the session
    ends.

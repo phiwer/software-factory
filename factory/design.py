@@ -3,16 +3,38 @@ and tells where the ticket stands when the session has ended."""
 import os
 import sys
 
-from . import against_repo, approval, commands, contract, progress, status, ticket, workflow, workspace
-from .common import FactoryError
-from .session import foreground, interactive
+from . import against_repo, approval, commands, contract, progress, rules, session, status, ticket, workflow, workspace
+from .common import SCRIPTS, FactoryError
+from .session import RUNS, foreground, interactive
+
+# The files that prompts/designer.md sends the session to.
+REFERENCES = ["tiers.md", "gates.md", "critic-lenses.md", "stopped-build.md", "several-repos.md", "jira.md",
+              "researcher.md", "goldfish.md", "critic.md"]
 
 # What reading the files that a session left behind can raise.
 READ_ERRORS = (FactoryError, OSError, ValueError)
 
 
-def command(config, spec_id, description, folders=()):
-    """The configured argv, with {ticket} and {description} replaced as plain text, in that order. An
+def write_prompt(home, config, spec_id, description):
+    """Writes prompt.md, the facts, the description and then designer.md, and its references beside it. `home` is
+    the ticket's home, or the workspace. Returns the path of prompt.md relative to it."""
+    spec_id = spec_id.upper()
+    folder = f"{RUNS}/{spec_id}/design"
+    facts = [
+        ("Ticket", spec_id),
+        ("Home", home),
+        ("Main checkout", ticket.checkouts(home)[0]["path"]),
+        ("Workspace", "yes" if workspace.is_workspace(home) else "no"),
+        ("Spec directory", config["specDir"]),
+        ("Rule files", ", ".join(rules.applying(home)) or "none"),
+        ("Scripts", SCRIPTS),
+        ("References", folder),
+    ]
+    return session.write_prompt(home, folder, facts, "designer.md", REFERENCES, description)
+
+
+def command(config, spec_id, description, prompt_file, folders=()):
+    """The configured argv, with {ticket}, {prompt_file} and {description} replaced as plain text, in that order. An
     argument that is exactly {folders} becomes one argument per folder, made from design.folder, or
     nothing."""
     argv = []
@@ -21,7 +43,8 @@ def command(config, spec_id, description, folders=()):
         if part == "{folders}":
             argv += [folder.replace("{folder}", path) for path in folders] if folder else []
             continue
-        text = part.replace("{ticket}", spec_id.upper()).replace("{description}", description)
+        text = part.replace("{ticket}", spec_id.upper()).replace("{prompt_file}", prompt_file) \
+            .replace("{description}", description)
         argv.append(text.strip() if "{description}" in part else text)
     return argv
 
@@ -36,7 +59,8 @@ def run(here, spec_id, description, log, worktree=None):
         return workspace.design(here, spec_id, description, log, worktree)
     home = ticket.start(here, spec_id, log, worktree)
     config = workflow.load_config(home)
-    code = foreground(command(config, spec_id, description), home)
+    prompt = write_prompt(home, config, spec_id, description)
+    code = foreground(command(config, spec_id, description, prompt), home)
     try:
         print(status.describe(home, config, spec_id))
     except READ_ERRORS as exc:
